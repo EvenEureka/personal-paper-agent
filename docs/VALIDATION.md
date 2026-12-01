@@ -17,7 +17,7 @@ This report records observed engineering checks, not paper quality, acceptance p
 | Real model calls | **0**; OPENAI_API_KEY, ANTHROPIC_API_KEY and GEMINI_API_KEY are absent |
 | Provider contracts | OpenAI, Anthropic and Gemini tested with intercepted HTTP responses; these are not live requests |
 | Collaboration | Mock writer → build → mock reviewer passes; repeat run reuses completed stages |
-| GitHub | Connected login is EvenEureka; creation rejected with `Resource not accessible by integration (createRepository)`; subsequent repository lookup returned 404 |
+| GitHub | Owner created EvenEureka/personal-paper-agent and explicitly selected public visibility; write permission verified. Initial integration-only creation was unavailable. |
 | Cloud/Actions | Dev Container and GitHub workflows authored; Codespaces image build and remote workflow execution have not been performed |
 
 Both fixture projects successfully produced PDFs locally (2/2 deliberately selected fixtures, not an estimated general success rate). Failure-injection tests are separate from that count: provider timeout and actual invalid-LaTeX failure both recover without repeating a completed outline. Missing evidence, stale inputs, corrupted PDF/claim artifacts and budget exhaustion stop the relevant operation.
@@ -44,4 +44,4 @@ All eight pages were rendered and inspected as a contact sheet. A floating-figur
 
 Live writing/review quality and provider model-specific JSON compatibility; a second real independent project; external citation verification; semantic/causal claim checking; full raw-trajectory statistical reproduction; automatic visual repair; official checklist completion; field-level minimal incremental rebuilding; a general editable method-diagram planner; Chinese PDF typography; pixel-cat branding. API prices are user-supplied estimates rather than verified billing. The original first-draft PDF is not treated as scientific ground truth.
 
-The code is a bounded workflow agent, not a general autonomous research agent. No papers were submitted, emails sent, paid experiments run, or public repository published.
+The code is a bounded workflow agent, not a general autonomous research agent. No papers were submitted, emails sent, paid experiments run, or paid model workflow dispatched. Public repository publication was subsequently authorized by the owner.

@@ -1,10 +1,10 @@
 # GitHub and cloud collaboration
 
-Intended private repository: `EvenEureka/personal-paper-agent`. Private visibility preserves unpublished research. Creation currently requires the user's GitHub permissions; local code, commits and a Git bundle can be delivered without that permission. Do not claim a remote repository or workflow run exists until verified.
+Repository: https://github.com/EvenEureka/personal-paper-agent . The owner explicitly chose public visibility, including the bundled example aggregates and structured draft. Keep credentials and local run caches out of Git. Remote workflow results must be verified separately from local tests.
 
 ## GitHub setup
 
-1. Create an empty private repo and grant the Codex GitHub integration access to it.
+1. The owner has created the public repository and granted the Codex GitHub integration access.
 2. Push this repository. CI runs tests and the real-data deterministic paper build on pushes/PRs; it needs no model keys.
 3. Under Settings → Environments, create `model-runs` and configure required reviewers. Add the relevant API keys as environment secrets. GitHub plan restrictions may affect required reviewers on private repositories; check those before paid use.
 4. Manually dispatch `Writer and reviewer collaboration`, choosing writer and reviewer provider/model IDs. The default is mock. Live dispatch may incur provider charges. There is no scheduled paid workflow, PR-secret access or automatic external posting.
