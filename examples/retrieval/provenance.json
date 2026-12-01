@@ -1,0 +1,21 @@
+{
+  "source_repository": "https://github.com/EvenEureka/reranking-in-the-loop",
+  "commit": "1e0db01c463f10269a5b2d9203c8a53a76d372a1",
+  "template_url": "https://media.neurips.cc/Conferences/NeurIPS2026/Formatting_Instructions_For_NeurIPS_2026.zip",
+  "files": {
+    "data/bcp__v2_final.json": "f27eb798b82284e4cff808ff69f5763997bdcc5680d11c0cdfa10b2b0fd6c2fa",
+    "data/timing__summary.json": "a8d879d3fce122505ab440f55734de7250e32f62bf5a0e230696004b505528e3",
+    "data/final__prereg_musique_summary.json": "48ceed1219a91d51760885640c6f66e9bc31c7fa4d6ec3b3e9acb9fbee39ba59",
+    "data/hybrid__summary.json": "184c06f31711fd61ed18387058f3a3457fcb862463b7ebdf977ebaeb6512faf9",
+    "data/final__prereg_hotpot_summary.json": "41cb08e53527b2cf1ea6caf52ca8fec479882f4d5186051ad7b3aef81ad4412f",
+    "evidence/docs__BCP_PROTOCOL_V2.md": "b842214c662b17e74ba9ff7bb49d3a9c82746d4d8080b3f931e6cbe6e6bb0773",
+    "evidence/docs__REPRODUCE.md": "edf7762d587f7b303efe42fa744e48f4cc3ab43ca4bec353bce80bed6b492f4f",
+    "evidence/docs__FINAL_REPORT.md": "e2c72b50e7373e8ea2f7b958f47b5a3aec2a37d535942fb2c525cf33b368d464",
+    "evidence/docs__bcp__v2_confirmation.md": "2fbb9ed55ed03e86b6e0c15fee55779d0d3edadf4d994cb5737788aa8ba7afc9",
+    "evidence/README.md": "99a31f8828fecd2a5c4259d99324ebaf0387b00a1eb326ce6fa4046b1815133d",
+    "evidence/docs__RESULT_TO_CLAIM.md": "b85a994c4f78ce7afa7f8004b51939f460ee21893d1b06ab3ca29520b1bbdeba",
+    "evidence/docs__TIMING_PROTOCOL.md": "b9954818b563677784106efe9a445534a572fad862fdcff2264342197c754948",
+    "evidence/docs__HYBRID_PROTOCOL.md": "84f2fe66f70849017def68057357b82b731972c819b52f508b2832173f0907a8",
+    "neurips_2026.sty": "c3fc2894e83d2517ca18b66741d6c595986d97957dc08ec08bb2125a7ec4555a"
+  }
+}

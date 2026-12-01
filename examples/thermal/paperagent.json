@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "project": {
+    "title": "Synthetic cooling comparison",
+    "authors": "Alex Rivera",
+    "goal": "Compare cooling strategies in a synthetic thermal fixture; lower temperature is better.",
+    "methods": "Synthetic independent temperature readings; no real-world experimental claim.",
+    "limitations": "Synthetic fixture for software validation only.",
+    "metrics": [
+      {
+        "id": "passive_temp",
+        "source": "thermal.csv",
+        "pointer": "/0/kelvin",
+        "dataset": "synthetic thermal",
+        "metric": "temperature",
+        "condition": "passive",
+        "group": "Cooling strategies",
+        "label": "Passive",
+        "unit": "K",
+        "scale": 1,
+        "decimals": 2,
+        "caveat": "Synthetic data."
+      },
+      {
+        "id": "active_temp",
+        "source": "thermal.csv",
+        "pointer": "/1/kelvin",
+        "dataset": "synthetic thermal",
+        "metric": "temperature",
+        "condition": "active",
+        "group": "Cooling strategies",
+        "label": "Active",
+        "unit": "K",
+        "scale": 1,
+        "decimals": 2,
+        "caveat": "Synthetic data."
+      }
+    ],
+    "context": []
+  },
+  "profile": {
+    "language": "English",
+    "tone": "precise and cautious",
+    "plot_color": "#8e4585"
+  },
+  "template": {
+    "name": "neurips2026",
+    "mode": "preprint",
+    "total_page_limit": null
+  },
+  "model": {
+    "provider": "mock",
+    "model": "mock-v1",
+    "timeout_seconds": 60,
+    "max_output_tokens": 6000
+  },
+  "budget": {
+    "max_calls": 4,
+    "max_tokens": 200000,
+    "max_input_bytes": 100000,
+    "max_retries": 1,
+    "max_usd": null,
+    "compile_timeout_seconds": 120,
+    "compile_attempts": 1
+  }
+}

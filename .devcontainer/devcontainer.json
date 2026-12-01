@@ -1,0 +1,6 @@
+{
+  "name": "Personal Paper Agent",
+  "build": {"dockerfile": "Dockerfile"},
+  "postCreateCommand": "python -m venv .venv && .venv/bin/pip install -e '.[dev]'",
+  "remoteUser": "vscode"
+}

@@ -1,0 +1,516 @@
+{
+  "version": 1,
+  "project": {
+    "title": "When Does Better Retrieval Help a Search Agent?",
+    "authors": "Wanxin Huang, Yinuo Yang, Yiwen Lu",
+    "goal": "Evaluate how retrieval improvements change answer quality inside and outside an iterative search loop, while keeping primary, timing, hybrid and long-horizon regimes separate.",
+    "methods": "The primary study compares matched single-round and at-most-three-search agents on held-out HotpotQA and MuSiQue questions. Each search retrieves forty BM25 candidates; the reranked condition applies bge-reranker-v2-m3 and displays four passages. A shared answerer scores official answer F1. Follow-up timing, hybrid and BrowseComp-Plus settings are separate studies, not pooled replications.",
+    "limitations": "Only aggregate snapshots are included. Bootstrap intervals are reported, not independently recomputed. Timing controls remain uncertain. BrowseComp-Plus human adjudication is pending. Generator cost excludes other system components.",
+    "metrics": [
+      {
+        "id": "hotpot_S",
+        "source": "data/final__prereg_hotpot_summary.json",
+        "pointer": "/policies/official/f1/S/mean",
+        "label": "HotpotQA single round",
+        "group": "Primary reranking effects",
+        "dataset": "HotpotQA",
+        "metric": "answer F1 contrast",
+        "condition": "single round",
+        "regime": "primary",
+        "sample_size": 500,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "held-out",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Reported bootstrap interval; raw trajectories are not included.",
+        "ci": [
+          "/policies/official/f1/S/lo",
+          "/policies/official/f1/S/hi"
+        ]
+      },
+      {
+        "id": "hotpot_A",
+        "source": "data/final__prereg_hotpot_summary.json",
+        "pointer": "/policies/official/f1/A/mean",
+        "label": "HotpotQA agent",
+        "group": "Primary reranking effects",
+        "dataset": "HotpotQA",
+        "metric": "answer F1 contrast",
+        "condition": "agent",
+        "regime": "primary",
+        "sample_size": 500,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "held-out",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Reported bootstrap interval; raw trajectories are not included.",
+        "ci": [
+          "/policies/official/f1/A/lo",
+          "/policies/official/f1/A/hi"
+        ]
+      },
+      {
+        "id": "hotpot_D",
+        "source": "data/final__prereg_hotpot_summary.json",
+        "pointer": "/policies/official/f1/D/mean",
+        "label": "HotpotQA interaction",
+        "group": "Primary reranking effects",
+        "dataset": "HotpotQA",
+        "metric": "answer F1 contrast",
+        "condition": "interaction",
+        "regime": "primary",
+        "sample_size": 500,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "held-out",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Reported bootstrap interval; raw trajectories are not included.",
+        "ci": [
+          "/policies/official/f1/D/lo",
+          "/policies/official/f1/D/hi"
+        ]
+      },
+      {
+        "id": "musique_S",
+        "source": "data/final__prereg_musique_summary.json",
+        "pointer": "/policies/official/f1/S/mean",
+        "label": "MuSiQue single round",
+        "group": "Primary reranking effects",
+        "dataset": "MuSiQue",
+        "metric": "answer F1 contrast",
+        "condition": "single round",
+        "regime": "primary",
+        "sample_size": 500,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "held-out",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Reported bootstrap interval; raw trajectories are not included.",
+        "ci": [
+          "/policies/official/f1/S/lo",
+          "/policies/official/f1/S/hi"
+        ]
+      },
+      {
+        "id": "musique_A",
+        "source": "data/final__prereg_musique_summary.json",
+        "pointer": "/policies/official/f1/A/mean",
+        "label": "MuSiQue agent",
+        "group": "Primary reranking effects",
+        "dataset": "MuSiQue",
+        "metric": "answer F1 contrast",
+        "condition": "agent",
+        "regime": "primary",
+        "sample_size": 500,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "held-out",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Reported bootstrap interval; raw trajectories are not included.",
+        "ci": [
+          "/policies/official/f1/A/lo",
+          "/policies/official/f1/A/hi"
+        ]
+      },
+      {
+        "id": "musique_D",
+        "source": "data/final__prereg_musique_summary.json",
+        "pointer": "/policies/official/f1/D/mean",
+        "label": "MuSiQue interaction",
+        "group": "Primary reranking effects",
+        "dataset": "MuSiQue",
+        "metric": "answer F1 contrast",
+        "condition": "interaction",
+        "regime": "primary",
+        "sample_size": 500,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "held-out",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Reported bootstrap interval; raw trajectories are not included.",
+        "ci": [
+          "/policies/official/f1/D/lo",
+          "/policies/official/f1/D/hi"
+        ]
+      },
+      {
+        "id": "hybrid_new",
+        "source": "data/hybrid__summary.json",
+        "pointer": "/round1/new",
+        "label": "New in first round",
+        "group": "Hybrid support-sentence overlap",
+        "dataset": "HotpotQA",
+        "metric": "support sentences",
+        "condition": "new",
+        "regime": "hybrid",
+        "sample_size": 500,
+        "unit": "supporting sentences",
+        "scale": 1,
+        "decimals": 0,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Counts supporting sentences, not questions; descriptive overlap, not a causal decomposition."
+      },
+      {
+        "id": "hybrid_new_found_later_by_A1b",
+        "source": "data/hybrid__summary.json",
+        "pointer": "/round1/new_found_later_by_A1b",
+        "label": "Later found by baseline",
+        "group": "Hybrid support-sentence overlap",
+        "dataset": "HotpotQA",
+        "metric": "support sentences",
+        "condition": "new_found_later_by_A1b",
+        "regime": "hybrid",
+        "sample_size": 500,
+        "unit": "supporting sentences",
+        "scale": 1,
+        "decimals": 0,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Counts supporting sentences, not questions; descriptive overlap, not a causal decomposition."
+      },
+      {
+        "id": "hybrid_new_never_by_A1b",
+        "source": "data/hybrid__summary.json",
+        "pointer": "/round1/new_never_by_A1b",
+        "label": "Never found by baseline",
+        "group": "Hybrid support-sentence overlap",
+        "dataset": "HotpotQA",
+        "metric": "support sentences",
+        "condition": "new_never_by_A1b",
+        "regime": "hybrid",
+        "sample_size": 500,
+        "unit": "supporting sentences",
+        "scale": 1,
+        "decimals": 0,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Counts supporting sentences, not questions; descriptive overlap, not a causal decomposition."
+      },
+      {
+        "id": "hotpot_RB-BB",
+        "source": "data/timing__summary.json",
+        "pointer": "/hotpot/contrasts/RB-BB/f1/mean",
+        "label": "HotpotQA first round",
+        "group": "Reranking timing effects",
+        "dataset": "HotpotQA",
+        "metric": "answer F1 contrast",
+        "condition": "RB-BB",
+        "regime": "timing",
+        "sample_size": 250,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Two replicates per question; generation dates differ; smaller date control remains uncertain.",
+        "ci": [
+          "/hotpot/contrasts/RB-BB/f1/lo",
+          "/hotpot/contrasts/RB-BB/f1/hi"
+        ]
+      },
+      {
+        "id": "hotpot_RR-RB",
+        "source": "data/timing__summary.json",
+        "pointer": "/hotpot/contrasts/RR-RB/f1/mean",
+        "label": "HotpotQA later rounds",
+        "group": "Reranking timing effects",
+        "dataset": "HotpotQA",
+        "metric": "answer F1 contrast",
+        "condition": "RR-RB",
+        "regime": "timing",
+        "sample_size": 250,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Two replicates per question; generation dates differ; smaller date control remains uncertain.",
+        "ci": [
+          "/hotpot/contrasts/RR-RB/f1/lo",
+          "/hotpot/contrasts/RR-RB/f1/hi"
+        ]
+      },
+      {
+        "id": "musique_RB-BB",
+        "source": "data/timing__summary.json",
+        "pointer": "/musique/contrasts/RB-BB/f1/mean",
+        "label": "MuSiQue first round",
+        "group": "Reranking timing effects",
+        "dataset": "MuSiQue",
+        "metric": "answer F1 contrast",
+        "condition": "RB-BB",
+        "regime": "timing",
+        "sample_size": 250,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Two replicates per question; generation dates differ; smaller date control remains uncertain.",
+        "ci": [
+          "/musique/contrasts/RB-BB/f1/lo",
+          "/musique/contrasts/RB-BB/f1/hi"
+        ]
+      },
+      {
+        "id": "musique_RR-RB",
+        "source": "data/timing__summary.json",
+        "pointer": "/musique/contrasts/RR-RB/f1/mean",
+        "label": "MuSiQue later rounds",
+        "group": "Reranking timing effects",
+        "dataset": "MuSiQue",
+        "metric": "answer F1 contrast",
+        "condition": "RR-RB",
+        "regime": "timing",
+        "sample_size": 250,
+        "unit": "F1 points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Two replicates per question; generation dates differ; smaller date control remains uncertain.",
+        "ci": [
+          "/musique/contrasts/RR-RB/f1/lo",
+          "/musique/contrasts/RR-RB/f1/hi"
+        ]
+      },
+      {
+        "id": "bcp_B1",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/arms/B1/accuracy",
+        "label": "Baseline",
+        "group": "BrowseComp-Plus accuracy",
+        "dataset": "BrowseComp-Plus",
+        "metric": "judge accuracy",
+        "condition": "B1",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "percent",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Automated judge; blind human adjudication pending. Different generator, corpus and horizon from short-horizon studies."
+      },
+      {
+        "id": "cost_B1",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/arms/B1/usd_per_q_equiv",
+        "label": "Baseline",
+        "group": "BrowseComp-Plus generator cost",
+        "dataset": "BrowseComp-Plus",
+        "metric": "generator cost",
+        "condition": "B1",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "USD per question",
+        "scale": 1,
+        "decimals": 4,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Generator cost only, not full system cost."
+      },
+      {
+        "id": "bcp_M1",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/arms/M1/accuracy",
+        "label": "Changed BM25",
+        "group": "BrowseComp-Plus accuracy",
+        "dataset": "BrowseComp-Plus",
+        "metric": "judge accuracy",
+        "condition": "M1",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "percent",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Automated judge; blind human adjudication pending. Different generator, corpus and horizon from short-horizon studies."
+      },
+      {
+        "id": "cost_M1",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/arms/M1/usd_per_q_equiv",
+        "label": "Changed BM25",
+        "group": "BrowseComp-Plus generator cost",
+        "dataset": "BrowseComp-Plus",
+        "metric": "generator cost",
+        "condition": "M1",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "USD per question",
+        "scale": 1,
+        "decimals": 4,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Generator cost only, not full system cost."
+      },
+      {
+        "id": "bcp_C1",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/arms/C1/accuracy",
+        "label": "Larger search cap",
+        "group": "BrowseComp-Plus accuracy",
+        "dataset": "BrowseComp-Plus",
+        "metric": "judge accuracy",
+        "condition": "C1",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "percent",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Automated judge; blind human adjudication pending. Different generator, corpus and horizon from short-horizon studies."
+      },
+      {
+        "id": "cost_C1",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/arms/C1/usd_per_q_equiv",
+        "label": "Larger search cap",
+        "group": "BrowseComp-Plus generator cost",
+        "dataset": "BrowseComp-Plus",
+        "metric": "generator cost",
+        "condition": "C1",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "USD per question",
+        "scale": 1,
+        "decimals": 4,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Generator cost only, not full system cost."
+      },
+      {
+        "id": "bcp_delta",
+        "source": "data/bcp__v2_final.json",
+        "pointer": "/contrasts/M_B/accuracy/diff",
+        "label": "Changed BM25 minus baseline",
+        "group": "BrowseComp-Plus paired contrast",
+        "dataset": "BrowseComp-Plus",
+        "metric": "judge accuracy contrast",
+        "condition": "M_B",
+        "regime": "bcp",
+        "sample_size": 300,
+        "unit": "percentage points",
+        "scale": 100,
+        "decimals": 1,
+        "split": "follow-up",
+        "aggregation": "reported paired aggregate",
+        "caveat": "Automated judge; blind human adjudication pending.",
+        "ci": [
+          "/contrasts/M_B/accuracy/lo",
+          "/contrasts/M_B/accuracy/hi"
+        ]
+      }
+    ],
+    "context": [
+      "evidence/docs__TIMING_PROTOCOL.md",
+      "evidence/docs__BCP_PROTOCOL_V2.md"
+    ],
+    "bibliography": "references.bib",
+    "identities": [
+      {
+        "name": "hybrid sentence partition",
+        "terms": {
+          "hybrid_new": 1,
+          "hybrid_new_found_later_by_A1b": -1,
+          "hybrid_new_never_by_A1b": -1
+        }
+      },
+      {
+        "name": "BM25 accuracy contrast",
+        "terms": {
+          "bcp_M1": 1,
+          "bcp_B1": -1,
+          "bcp_delta": -1
+        }
+      },
+      {
+        "name": "Hotpot interaction",
+        "terms": {
+          "hotpot_A": 1,
+          "hotpot_S": -1,
+          "hotpot_D": -1
+        }
+      },
+      {
+        "name": "MuSiQue interaction",
+        "terms": {
+          "musique_A": 1,
+          "musique_S": -1,
+          "musique_D": -1
+        }
+      }
+    ],
+    "draft": {
+      "abstract": "Retrieval improvements affect both the evidence available to an answerer and the behavior of an iterative search policy. We compare matched single-round and short-horizon agent settings, then examine separate timing, hybrid-retrieval and long-horizon sensitivity studies. On HotpotQA, reranking improves single-round answer F1 by {{hotpot_S}} points and agent F1 by {{hotpot_A}} points. The hybrid baseline later retrieves {{hybrid_new_found_later_by_A1b}} of {{hybrid_new}} supporting sentences newly exposed in the first round. Later-round reranking on MuSiQue has a reported {{musique_RR-RB}}-point gain, with generation-date uncertainty. In the separate BrowseComp-Plus setting, changed BM25 parameters increase automated-judge accuracy from {{bcp_B1}} to {{bcp_M1}} percent; blind human adjudication remains pending. The evidence supports evaluating retrieval within the consuming policy, not a universal allocation rule.",
+      "sections": [
+        {
+          "heading": "Introduction",
+          "text": "Retrieval-augmented generation connects external evidence to language generation [@lewis2020rag]. A stronger retriever can expose useful evidence earlier, but an iterative agent can also find some of that evidence in subsequent searches. Consequently, an answer-quality gain measured in a single retrieval pass need not transfer unchanged to a search loop. Final accuracy alone also omits search savings and the cost of repeated retrieval.\n\nThis study asks how the measured benefit of a fixed retrieval intervention changes inside an iterative policy. It distinguishes answer improvement, supporting-evidence exposure and generator cost. The primary comparison fixes retrieval and answer-generation components across single-round and agent settings. Follow-up comparisons vary the timing of reranking or candidate generation. A separate long-horizon sensitivity study examines BM25 parameters and a larger search cap.\n\nThe contribution is an empirical comparison and a set of bounded observations. The experiments do not introduce a new retrieval model or establish a universal causal mechanism for agent failures. The evidence packaged here consists of aggregate snapshots and protocols; this paper-generation run does not repeat the original experiments."
+        },
+        {
+          "heading": "Related work",
+          "text": "Iterative retrieval creates a dependence between evidence already observed and future searches. IRCoT interleaves retrieval and reasoning for multi-step questions [@trivedi2023ircot]. Our comparison instead holds retrieval components fixed to study the difference between single-round and closed-loop use. Reranking and its compute tradeoffs have also been studied in deep search [@sharify2026rerank]. The present generator-cost quantities do not measure all-component compute.\n\nHotpotQA provides supporting-sentence annotations [@yang2018hotpot], while MuSiQue builds connected multi-hop questions [@trivedi2022musique]. BrowseComp-Plus supplies a distinct fixed-corpus deep-search setting [@chen2026browse]. These benchmarks permit different analyses: completion of annotated supporting sentences is not the same outcome as exposure of a gold document. Supplied reference metadata is retained for author verification."
+        },
+        {
+          "heading": "Experimental design",
+          "text": "The primary experiment evaluates five hundred held-out questions per short-horizon dataset. It compares a single BM25 retrieval pass, a reranked single pass, a baseline agent and a reranked agent. Each search retrieves forty candidates; the reranker reorders those candidates and four passages are displayed. Agents may search at most three times. Retrieval and answer generation are shared across the relevant conditions; the evidence-only answer policy permits abstention, scored as zero. The recorded primary generator is gpt-6.1-terra at low reasoning effort. No component is trained for this comparison.\n\nThe interaction contrast subtracts the single-round reranking gain from the agent reranking gain. A negative interaction indicates attenuation inside the loop, not harm from reranking itself. Reported intervals come from paired question-level bootstrap aggregates, with stratification where specified by the protocol. The aggregate package is insufficient to independently reconstruct all uncertainty estimates.\n\nThe timing follow-up compares baseline and reranked display in the first versus later rounds, using two replicates on two hundred fifty questions per dataset. Baseline and first-round-reranked trajectories originated earlier than the additional continuations. A smaller fresh-date control therefore remains important for interpretation. These cells must not replace the primary-study cells.\n\nThe hybrid follow-up changes the candidate first stage while retaining reranking. Its sentence-overlap analysis is descriptive. The separate BrowseComp-Plus study uses three hundred questions, a different generator, corpus, evaluation metric and longer search horizon. Its three arms compare baseline BM25, changed BM25 parameters and a larger search cap. This setting is not pooled with short-horizon F1 results."
+        },
+        {
+          "heading": "Results",
+          "text": "On HotpotQA, the single-round F1 gain is {{hotpot_S}} points and the agent gain is {{hotpot_A}} points, yielding an interaction of {{hotpot_D}} points. On MuSiQue, the corresponding gains are {{musique_S}} and {{musique_A}} points, with an interaction of {{musique_D}} points. Intervals in the accompanying evidence figures preserve the distinction between clearly estimated changes and uncertain contrasts. A point estimate alone is not evidence of equivalence or a universal rule.\n\nHybrid retrieval newly exposes {{hybrid_new}} supporting sentences in the first round. The baseline agent subsequently finds {{hybrid_new_found_later_by_A1b}} and never finds {{hybrid_new_never_by_A1b}}. These are sentence counts, not numbers of questions. The overlap is compatible with recovery of some early evidence, but is not a causal decomposition of the answer-quality effect.\n\nIn the timing setting, later-round reranking on MuSiQue yields {{musique_RR-RB}} F1 points relative to first-round-only reranking. The corresponding HotpotQA contrast is {{hotpot_RR-RB}} points. Generation-date differences and the smaller date control limit attribution, so these follow-up scores remain separate from the primary comparison.\n\nIn BrowseComp-Plus, automated-judge accuracy is {{bcp_B1}} percent for baseline BM25, {{bcp_M1}} percent for changed parameters, and {{bcp_C1}} percent for the larger search cap. The changed-parameter minus baseline contrast is {{bcp_delta}} percentage points. Generator costs are {{cost_B1}}, {{cost_M1}}, and {{cost_C1}} USD per question, respectively. These costs exclude retrieval and other system components. The accuracy comparison remains subject to blind human adjudication."
+        },
+        {
+          "heading": "Discussion and limitations",
+          "text": "The results favor reporting retrieval effects within the policy that consumes retrieved evidence. A stronger first stage may change both what an answerer sees and whether an agent continues searching. Supporting-evidence overlap describes one observed pattern but cannot independently establish the mechanism behind an answer-quality contrast. Predictive coverage moderation should not be promoted to a causal recoverability law.\n\nSeveral constraints remain. The benchmark-derived corpus differs from an open-web deployment. Follow-up experiments differ in generation date and configuration. Automated-judge accuracy in BrowseComp-Plus is not human-confirmed accuracy, and its generator-cost accounting is incomplete as a system-cost measure. Aggregate snapshots cannot audit every raw trajectory or regenerate the bootstrap distribution. Existing protocols and reports may contain provisional interpretations; the explicit numerical manifest is the source of the displayed values.\n\nThis rebuilt working draft binds reported result numbers to evidence IDs. The binding checks data consistency and provenance, not scientific correctness. Authors must review the methodological descriptions, references, scope of claims, venue requirements and final visual presentation."
+        },
+        {
+          "heading": "Conclusion",
+          "text": "Retrieval gains depend on how evidence is consumed. The primary short-horizon comparison, the separate timing and hybrid follow-ups, and the independent long-horizon sensitivity study illustrate distinct outcomes that should not be collapsed into a single effect. Reporting answer quality, evidence exposure and bounded cost measures together provides a clearer account of what changed. Human adjudication and date-control uncertainty remain open, and no universal retrieval-allocation rule is established."
+        }
+      ],
+      "questions": [
+        "Confirm author details and wording against original protocols.",
+        "Complete blind human adjudication for BrowseComp-Plus.",
+        "Retain or resolve the timing/date-control limitation.",
+        "Verify supplied references and complete the official venue checklist.",
+        "This is a deterministic researcher-draft reconstruction, not a live model writing-quality evaluation."
+      ]
+    }
+  },
+  "profile": {
+    "language": "English",
+    "tone": "precise and cautious",
+    "plot_color": "#286b94"
+  },
+  "template": {
+    "name": "neurips2026",
+    "mode": "preprint",
+    "total_page_limit": null
+  },
+  "model": {
+    "provider": "researcher",
+    "model": null,
+    "timeout_seconds": 60,
+    "max_output_tokens": 6000
+  },
+  "budget": {
+    "max_calls": 4,
+    "max_tokens": 200000,
+    "max_input_bytes": 100000,
+    "max_retries": 1,
+    "max_usd": null,
+    "compile_timeout_seconds": 120,
+    "compile_attempts": 1
+  }
+}

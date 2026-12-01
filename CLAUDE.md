@@ -1,0 +1,1 @@
+Read AGENTS.md, README.md and docs/COLLABORATION.md. Follow the shared evidence and branch conventions. Do not change research observations or turn model review into scientific validation. Use the CLI provider adapter for manuscript work; API keys come only from environment variables.

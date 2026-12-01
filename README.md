@@ -1,0 +1,130 @@
+# Personal Paper Agent
+
+把已经完成的实验整理为可追踪、可编辑、可重建的论文工作稿。临时 CLI 名为 `paperagent`，不是对任意仓库零配置写论文的承诺。
+
+当前 MVP 提供显式 JSON/CSV 证据映射、结构化草稿、数据生成的图表与表格、NeurIPS 2026 PDF、claim–evidence 清单、断点恢复、预算与导出。OpenAI、Anthropic/Claude、Google/Gemini 适配器与独立 reviewer 已实现；真实 API 需要用户自己的凭证和明确模型 ID。当前交付的首个样例使用 researcher 模式，第二个合成项目使用 mock，均不代表 live 写作质量验证。
+
+## 安装
+
+Python 3.11+；Linux/macOS 的 TeX Live 需要 `latexmk`、pdfLaTeX、BibTeX、NeurIPS 模板依赖。Ubuntu/Debian：
+
+```sh
+sudo apt-get update
+sudo apt-get install -y latexmk texlive-latex-extra texlive-fonts-recommended
+python -m venv .venv
+. .venv/bin/activate
+pip install -e '.[dev]'
+paperagent --help
+```
+
+仓库包含 `.devcontainer`，供 Codespaces/其他支持 Dev Containers 的云端开发环境重建。它不会自动修改当前 Codex Cloud 的设置。
+
+## 先运行首个真实数据样例
+
+```sh
+paperagent inspect examples/retrieval
+paperagent draft examples/retrieval
+paperagent build examples/retrieval
+paperagent check examples/retrieval
+RUN_ID=$(cat examples/retrieval/.paperagent/latest)
+paperagent export "$RUN_ID" --project examples/retrieval --output deliverables/retrieval
+```
+
+输出 `deliverables/retrieval/paper.pdf`、可编辑 TeX/BibTeX、矢量图、证据与 claim 清单、运行日志摘要、输入快照、精确版本引擎和独立重建脚本。导出目标必须不存在。原始 handoff PDF 未被复制为新产物。这个样例重新组织了完整工作稿，不逐字复刻原来的 17 页布局，也未填写官方 checklist。
+
+`draft` 产生整体章节/figure plan，再形成结构化全文。`researcher` provider 使用配置中的可审计草稿；`mock` 仅生成明确标注的测试文本；真实 provider 才会调用外部模型。
+
+## 接入自己的项目
+
+```sh
+paperagent init ./my-project --template neurips2026
+# 编辑 my-project/paperagent.json：研究目标、方法、作者、证据字段映射。
+paperagent inspect ./my-project
+paperagent draft ./my-project
+paperagent build ./my-project
+```
+
+`init` 不覆盖文件、不自动选择结果、不运行项目脚本。数值输入支持 JSON 和 CSV；Markdown、已有 TeX 和 BibTeX 可列为上下文，TeX 只作为文本读取。不会执行导入脚本或直接编译任意导入 TeX。输入路径须在项目内，拒绝绝对路径、越界软链接和隐藏文件。
+
+一个 CSV 示例位于 `examples/thermal`。指标映射：
+
+```json
+{
+  "id": "active_temp",
+  "source": "thermal.csv",
+  "pointer": "/1/kelvin",
+  "dataset": "synthetic thermal",
+  "metric": "temperature",
+  "condition": "active",
+  "group": "Cooling strategies",
+  "label": "Active",
+  "unit": "K",
+  "scale": 1,
+  "decimals": 2,
+  "caveat": "Synthetic data only."
+}
+```
+
+JSON 用 RFC 6901 风格指针；CSV 按数据行从零开始索引。`ci` 是两个来源指针，指向已有区间下界/上界。未知样本量、split、聚合口径和区间保留 `unknown`。同 dataset/metric/split/condition/regime 的不同值会报告冲突，需明确区分实验设置。
+
+正文中 `{{active_temp}}` 在构建时绑定证据数值，`[@citation_key]` 只能引用现有 BibTeX key。普通数字会进入人工复核列表；这不是完整的自然语言数值/科学论断校验器。BibTeX 仅允许少量格式命令；不验证外部文献元信息的真实性。
+
+三类配置相互分离：`project` 管研究输入与结论约束；`profile` 管语言、语气、图色；`template` 管会议、匿名模式和总页数提醒。语言偏好会传给模型，当前 pdfLaTeX 路线仅验证了英文/Latin 文本，中文正文需另行实现字体与 XeLaTeX 支持。
+
+## 恢复、预算与变化传播
+
+```sh
+paperagent resume RUN_ID --project ./my-project
+```
+
+每项目独立 `.paperagent/runs/RUN_ID`，记录输入 SHA256、产物 SHA256、阶段耗时、状态、模型请求版本和 token 使用。输入未变且产物完整的阶段不重做；输入变化会阻止旧 PDF 导出，`impact.json` 标记受影响 claim。CLI 重新 `draft` 时为变化后的输入创建新 run，保留旧 run；随后 `build` 更新正文、图表和表格。缺失证据直接阻塞。当前依赖失效按文件/阶段处理，未实现逐字段的最小增量重建。
+
+`max_calls` 计入失败调用；`max_tokens` 用 UTF-8 字节和输出上限进行保守预留，避免低估请求；`max_retries` 最多三次。显式美元预算需要配置 `model.usd_per_million_tokens` 的 `input` 和 `output` 价格，未知价格不能当零。报价为用户提供的估算，不是供应商账单，未包含特殊工具/隐藏推理等额外费用。请求不使用工具。编译禁用 shell escape，有超时和有限尝试；失败保留日志和最后 PDF，且阻止旧 PDF 导出。不自动改科研结论或会议字号修复布局。
+
+Ctrl-C 保存已完成阶段。恢复时不会重复已完成的 outline 调用。增加预算不使已有内容失效。CLI stdout 为 JSON，进度/错误走 stderr；检查失败返回非零，取消返回 130。
+
+## 接入 Claude / Gemini / OpenAI
+
+在配置中选择明确的 provider 与 model，凭证只从环境读取：
+
+```json
+"model": {
+  "provider": "anthropic",
+  "model": "YOUR_ENABLED_CLAUDE_MODEL_ID",
+  "timeout_seconds": 60,
+  "max_output_tokens": 6000
+},
+"collaboration": {
+  "reviewer": {
+    "provider": "gemini",
+    "model": "YOUR_ENABLED_GEMINI_MODEL_ID",
+    "timeout_seconds": 60,
+    "max_output_tokens": 3000
+  }
+}
+```
+
+设置 `ANTHROPIC_API_KEY`、`GEMINI_API_KEY` 或 `OPENAI_API_KEY`，再运行：
+
+```sh
+paperagent collaborate ./my-project
+# 或只执行独立复核
+paperagent review ./my-project
+```
+
+writer 完成 outline/draft，确定性引擎 build/check，reviewer 输出结构化建议与 evidence IDs。reviewer 不直接改写结果或自动合并代码。mock reviewer 可离线演练。调用 live provider 会把明确配置的输入发给所选供应商，并可能收费。
+
+GitHub CI、手动模型协作 workflow、Cloud/Codespaces 环境说明见 [docs/COLLABORATION.md](docs/COLLABORATION.md)。这些文件提供可运行的仓库控制入口，不等于已连接用户现有的 Claude/Gemini 桌面会话。
+
+## 测试与当前边界
+
+```sh
+pytest -q
+python -m build
+```
+
+测试覆盖数据变化/删除、证据与引用约束、超时恢复、预算、编译失败、导出重编译、第二项目隔离、注入文本转义和三个 provider 的拦截 HTTP 协议测试。当前实测结果见 [docs/VALIDATION.md](docs/VALIDATION.md)。
+
+尚未完成：live API 端到端、第二个真实独立用户项目、通用语义 claim 验证、文献联网核验、自动视觉修复、任意仓库自动导入、官方 checklist 自动填答、细粒度增量重建和像素猫。PDF 技术生成成功不等于科学正确或可投稿。
+
+研究数据与样式来源见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。项目许可证尚待作者决定；没有擅自声明开源许可。

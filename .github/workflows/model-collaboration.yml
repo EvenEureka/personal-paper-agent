@@ -1,0 +1,73 @@
+name: Writer and reviewer collaboration
+on:
+  workflow_dispatch:
+    inputs:
+      writer:
+        type: choice
+        options: [anthropic, gemini, openai, mock]
+        default: mock
+      writer_model:
+        description: Explicit model ID (mock-v1 for mock)
+        required: true
+        default: mock-v1
+      reviewer:
+        type: choice
+        options: [gemini, anthropic, openai, mock]
+        default: mock
+      reviewer_model:
+        description: Explicit reviewer model ID
+        required: true
+        default: mock-v1
+permissions:
+  contents: read
+concurrency:
+  group: paid-model-collaboration
+  cancel-in-progress: false
+jobs:
+  collaborate:
+    # Configure required reviewers in GitHub Settings > Environments before paid use.
+    environment: model-runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y latexmk texlive-latex-extra texlive-fonts-recommended
+      - run: pip install .
+      - name: Configure isolated writer and reviewer
+        env:
+          WRITER: ${{ inputs.writer }}
+          WRITER_MODEL: ${{ inputs.writer_model }}
+          REVIEWER: ${{ inputs.reviewer }}
+          REVIEWER_MODEL: ${{ inputs.reviewer_model }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path('examples/retrieval/paperagent.json')
+          c=json.loads(p.read_text())
+          c['model'].update(provider=os.environ['WRITER'], model=os.environ['WRITER_MODEL'])
+          c['collaboration']={'reviewer':dict(c['model'], provider=os.environ['REVIEWER'], model=os.environ['REVIEWER_MODEL'])}
+          c['budget'].update(max_calls=4, max_retries=0, max_tokens=400000)
+          p.write_text(json.dumps(c,indent=2))
+          PY
+      - name: Draft, build and review
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          paperagent collaborate examples/retrieval
+          RUN_ID=$(cat examples/retrieval/.paperagent/latest)
+          paperagent export "$RUN_ID" --project examples/retrieval --output deliverables/collaboration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collaboration-results
+          path: |
+            deliverables/
+            examples/retrieval/.paperagent/runs/*/run.json
+            examples/retrieval/.paperagent/runs/*/review.json
+          retention-days: 7

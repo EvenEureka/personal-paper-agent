@@ -1,0 +1,1 @@
+Read AGENTS.md, README.md and docs/COLLABORATION.md. Follow the shared evidence and branch conventions. Review claims against explicit evidence IDs; report uncertainty rather than inventing references or methods. Propose changes on your assigned branch and preserve the author's data.
