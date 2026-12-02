@@ -67,3 +67,11 @@ or demonstrated causal improvement yet. Claude/Gemini adapters are implemented
 but their live comparative performance has not been established. The evaluation
 runner, blinded annotation interface and statistical analysis remain to implement;
 this protocol is the contract for that work, not a completed experiment.
+
+## Research-based design RFC
+
+See [research/HARNESS_DESIGN.md](research/HARNESS_DESIGN.md) for primary sources,
+closest prior work, current-code gaps, proposed claim ledger and execution
+contracts, strong baselines, fault studies and implementation acceptance criteria.
+It distinguishes implemented features from proposed work and makes no superiority
+claim from the existing single-project live run.
