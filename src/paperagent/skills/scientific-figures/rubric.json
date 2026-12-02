@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "skill": "scientific-figures",
+  "role": "figures",
+  "provenance": {
+    "basis": "Installed figure-peer evidence-preservation contract and a curated primary-source design library",
+    "memory": "knowledge/figure_memory.json",
+    "source_ids": ["rougier2014", "mpl-errorbar", "mpl-colors"],
+    "sources_checked_on": "2026-12-02",
+    "transfer": "Design practices and bounded plotting patterns only; no copied paper results, figures or executable external skills",
+    "conference_quality_verified": false
+  },
+  "workflow": [
+    "Define one evidence-answerable question per panel",
+    "Inventory values, intervals, unit, condition, dataset, scope and provenance",
+    "Partition all evidence without omission, duplication or scope pooling",
+    "Choose an implemented encoding and expose unsupported requests",
+    "Specify honest labels, scale interpretation and paper-size layout",
+    "Write a qualitative caption with explicit unit, scope and uncertainty status",
+    "Return a bounded declarative plan and pass mechanical validation",
+    "Render through the trusted host and reconcile manifest hashes",
+    "Inspect actual pixels at intended size when available; otherwise retain a manual visual-review gap",
+    "Revise against peer findings and sign the exact current artifact independently"
+  ],
+  "input_fields": ["project", "profile", "evidence", "context", "bibliography_keys", "feedback", "role_memory", "draft_when_available", "figure_plan_when_available", "checks_when_available", "artifact_hash_for_signoff"],
+  "plan_contract": {
+    "top_level_keys": ["panels", "questions"],
+    "panel_keys": ["title", "unit", "evidence_ids", "caption"],
+    "min_panels": 1,
+    "max_panels": 32,
+    "max_rows_per_panel": 12,
+    "max_evidence": 256,
+    "title_max_characters": 160,
+    "unit_max_characters": 100,
+    "caption_max_characters": 1000,
+    "max_questions": 32,
+    "question_max_characters": 1000,
+    "scope_dimensions": ["group", "unit", "regime", "metric", "split"],
+    "coverage": "Every supplied evidence ID exactly once",
+    "captions": "Plain escaped qualitative text; current renderer does not expand evidence tokens in captions"
+  },
+  "supported_patterns": ["horizontal point estimates", "reported asymmetric intervals", "point-only observations with unknown uncertainty", "separate labeled panels", "vector PDF and raster PNG inspection copies"],
+  "unsupported_patterns": ["raw-data distributions from aggregate means", "learning curves from unordered observations", "method or architecture diagrams", "custom executable plotting code", "model-controlled axes/fonts/colors", "automatic visual inspection", "automatic persistent skill learning"],
+  "mechanical_rejection_gates": ["unknown, missing or duplicate evidence IDs", "mixed panel scope or units", "axis unit differs from registry", "nonfinite values or invalid intervals", "oversized or malformed plan", "code or path fields outside schema", "changed artifact or evidence hashes"],
+  "review_questions": [
+    "Does each panel answer a precise question supported by its observations?",
+    "Are unfavorable observations preserved, with every supplied ID present exactly once?",
+    "Are datasets explicitly labeled and incompatible metrics, units, splits and regimes separated?",
+    "Are contrast direction, denominator and uncertainty interpretation known rather than inferred?",
+    "Does each caption state the unit and scope without inventing confidence levels or significance?",
+    "Are unknown intervals left unknown instead of represented as zero variance?",
+    "Can readers identify conditions without relying on color alone?",
+    "Does the manuscript avoid comparing distances across differently scaled panels or assuming global color identities?",
+    "Were actual rendered pixels inspected at final print size, or is that limitation explicitly retained?",
+    "Do figure terminology, captions and manuscript claims refer to the same evidence and current artifact?"
+  ],
+  "manual_review_required": [
+    "Current team model signoff has no pixels: successful PDF checks do not certify legibility.",
+    "Missing denominators, scope, controls or raw observations require researcher input, not fabricated fixes.",
+    "Caption semantics and scientific sufficiency are not proven by schema validation.",
+    "Overview sheets are inspection aids; final paper placement still needs visual review.",
+    "No automatic conference-quality score or acceptance guarantee is supplied."
+  ],
+  "equal_peer_policy": "Figures, writer and checker each review independently; any rejection blocks unanimous acceptance, and no model overrides mechanical or researcher gates.",
+  "signoff_contract": {
+    "keys": ["verdict", "summary", "findings"],
+    "verdicts": ["accept", "revise", "researcher"],
+    "finding_keys": ["severity", "message", "evidence_ids"],
+    "severity": ["error", "warning", "manual"],
+    "accept": "No unresolved findings in assessed remit; never imply unseen visual review",
+    "revise": "At least one actionable warning or error using available evidence",
+    "researcher": "At least one manual gap requiring evidence, judgment or visual inspection"
+  }
+}
