@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "personal-paper-agent"
-version = "0.3.1"
+version = "0.4.0"
 description = "Evidence-grounded, resumable experiment-to-paper CLI"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,7 +21,7 @@ dev = ["pytest>=8,<10", "build>=1,<2"]
 paperagent = "paperagent.cli:main"
 
 [tool.setuptools.package-data]
-paperagent = ["templates/*.sty"]
+paperagent = ["templates/*.sty", "knowledge/*.json", "skills/*/*.md", "skills/*/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

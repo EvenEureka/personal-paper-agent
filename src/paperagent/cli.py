@@ -30,6 +30,7 @@ def main(argv=None):
     p=sub.add_parser('init'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--demo',action='store_true'); p.add_argument('--interactive',action='store_true'); p.add_argument('--template',default='neurips2026',choices=['neurips2026'])
     for name in ('inspect','draft','build','check','review','collaborate','refine','run'):
         p=sub.add_parser(name); p.add_argument('project',nargs='?',default='.')
+    p=sub.add_parser('team'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--rounds',type=int,default=1); p.add_argument('--live',action='store_true'); p.add_argument('--run-id')
     p=sub.add_parser('resume'); p.add_argument('run_id',nargs='?'); p.add_argument('--project',default='.')
     p=sub.add_parser('export'); p.add_argument('run_id',nargs='?'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
     p=sub.add_parser('verify-export'); p.add_argument('directory')
@@ -51,7 +52,12 @@ def main(argv=None):
     p=sub.add_parser('answer'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--id',required=True); p.add_argument('--text',required=True)
     args=parser.parse_args(argv)
     try:
-        if args.command in ('trace','impact','questions'):
+        if args.command=='team':
+            from .team import execute
+            result=execute(args.project,rounds=args.rounds,live=args.live,run_id=args.run_id)
+            print(json.dumps(result,indent=2,ensure_ascii=False))
+            return 1 if result['status']=='blocked' else 0
+        elif args.command in ('trace','impact','questions'):
             from . import traceability
             if args.command=='trace': result=traceability.trace(args.project,args.evidence,args.run_id)
             else: result=getattr(traceability,args.command)(args.project,args.run_id)
@@ -129,7 +135,9 @@ def main(argv=None):
                 if args.command=='resume':
                     target=run.state.get('target','draft')
                     # Draft only when missing/stale; completed calls are retained.
-                    if target=='run':
+                    if target=='team':
+                        raise AgentError('Use paperagent team PROJECT --run-id ID with the original --rounds and --live settings')
+                    elif target=='run':
                         run.run()
                     elif target=='refine':
                         run.refine()

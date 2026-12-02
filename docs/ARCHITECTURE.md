@@ -27,3 +27,17 @@ A separate stale-output bug was fixed: redrafting now invalidates render/compile
 `contracts.py` defines strict OpenAI output schemas per stage. The runner records successful structured responses before downstream validation and keys reuse by stage, full input, provider configuration, system prompt and response schema. A validator retry can therefore reuse the same paid response; invalid responses remain inspectable. Failed calls keep conservative token reservations, while known successful usage releases unused reservations.
 
 Citations accept individual or semicolon-grouped keys and fail on malformed groups. Evidence bindings also support confidence-interval endpoints. Project-scoped forbidden phrases and optional strict numeric binding provide deterministic constraints; they are not universal semantic proof. Initial model drafts can receive one validation-repair call before acceptance, inside the same call/token budget. Accepted revisions retain the stricter preservation rules.
+
+## Equal-authority peers (0.4)
+
+`team.py` adds a separate deterministic round scheduler. Figure and writer roles
+propose evidence-bound artifacts; all three roles independently sign the same
+artifact digest. Any rejection blocks acceptance, and no supervising model can
+override it. Shared Run.call caching and budget accounting remain authoritative.
+`figure_peer.py` owns constrained plans/vector plots, `checker_peer.py` owns
+unit heuristics and unanimous verdict validation, and `peer_contracts.py` loads
+strict schemas and packaged versioned memories plus the user-requested writing
+skill. No imported memory executes code. Frozen input/skill/code/model hashes,
+round manifests and mid-run input checks reject stale decisions. Team output is
+separate from the legacy export/trace workflow pending integration; mechanical
+checks and manual visual/scientific work cannot be voted away by model approval.

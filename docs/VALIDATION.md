@@ -148,3 +148,34 @@ smoke requests failed with authentication/network diagnostics; neither produced
 an accepted response. Token usage and any remote charge for those attempts are
 unknown. Claude was installed in a scratch directory for CLI inspection; no live
 Claude account call was made. See NATIVE_CLI.md for limits and configuration.
+
+## 0.4.0 equal peers and user-requested writing skill
+
+Local regression suite: **125 passed in 58.61 seconds**. New tests cover actual
+vector figure rendering, complete evidence coverage and separated scopes, local
+unit checks, strict three-role signoffs, same-artifact unanimity, the packaged
+TrustMem-derived writing skill, full team PDF build, completed resume without new
+calls, partial failure recovery, bounded budgets, input edits during calls,
+provenance/artifact tampering and a figure-peer-triggered second round.
+
+A copied retrieval project ran `team --rounds 1` with mock models. It produced
+six evidence-bound panels, two overview sheets and a compiled manuscript using
+five mock calls. All three signoffs referenced the same artifact hash. It ended
+`needs_researcher`, preserving manual/visual work; resuming added zero calls.
+The mock manuscript does not demonstrate the new writing skill's prose quality.
+The first retrieval overview was visually inspected as a development check, not
+as a model visual-review result. The runtime peer reviewers receive text, plans
+and checks, not image pixels.
+
+The 0.4.0 wheel built and installed into a separate virtual environment. Outside
+the checkout, with PYTHONPATH unset, it reported version 0.4.0 and loaded all three
+role memories plus the 9,911-character writing skill. Existing single-writer tests
+remain passing. Team ordinary export integration is not implemented.
+
+The user's complete TrustMem structural notes were read and transformed into
+versioned skill/rubric resources. The original paper was not independently
+verified, and its numbers/findings were not copied into new research. Figure and
+writer reference libraries are limited curated resources, not comprehensive
+learned memory. No live/paid provider calls or scientific quality comparisons
+were made for this milestone. Three equal roles do not imply independent errors
+or publication-level writing quality.

@@ -27,3 +27,7 @@ SCHEMAS = {
         })},
     }),
 }
+
+# Peer roles use the same strict provider transport with independent contracts.
+from .peer_contracts import PEER_SCHEMAS
+SCHEMAS.update(PEER_SCHEMAS)

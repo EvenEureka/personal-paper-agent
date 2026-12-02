@@ -1,2 +1,2 @@
 """Personal Paper Agent. Research inputs are data, never executable instructions."""
-__version__ = "0.3.1"
+__version__ = "0.4.0"

@@ -36,6 +36,11 @@ For draft return {"abstract":"...", "sections":[{"heading":"...","text":"..."}],
 
 def mock(stage, payload):
     p = payload['project']
+    if stage == 'peer-figure-plan':
+        from .figure_peer import default_plan
+        return default_plan(payload['evidence'])
+    if stage == 'peer-signoff':
+        return {'verdict':'accept', 'summary':'MOCK technical signoff; not expert or visual validation.', 'findings':[]}
     if stage == 'review':
         findings = []
         if 'MOCK DEVELOPMENT OUTPUT.' in payload['draft']['abstract']:

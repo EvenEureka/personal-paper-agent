@@ -55,12 +55,18 @@ def figures(out, evidence, profile):
     return plan
 
 
-def render(out, c, evidence, draft, root):
+def render(out, c, evidence, draft, root, *, panel_plan=None):
     out.mkdir(parents=True,exist_ok=True)
     for old in out.glob('figure-*-table.tex'):
         old.unlink()
     byid={e['id']:e for e in evidence}
-    plan=figures(out,evidence,c['profile'])
+    if panel_plan is None:
+        plan=figures(out,evidence,c['profile'])
+    else:
+        from .figure_peer import render_plan
+        manifest=render_plan(out,evidence,panel_plan)
+        write_json(out/'figure-peer-manifest.json',manifest)
+        plan=manifest['panels']
     style=files('paperagent').joinpath('templates/neurips_2026.sty')
     (out/'neurips_2026.sty').write_bytes(style.read_bytes())
     bib=c['project'].get('bibliography')
@@ -97,7 +103,7 @@ def render(out, c, evidence, draft, root):
         tex += [r'\begin{table}[htbp]\centering',r'\caption{'+escape(p['group']+' ('+p['unit']+').')+'}',
                 r'\input{'+p['name']+'-table.tex}',r'\end{table}',
                 r'\begin{figure}[htbp]\centering',r'\includegraphics[width=\linewidth]{figures/'+p['name']+'.pdf}',
-                r'\caption{'+escape(p['group']+'. Intervals are shown only where supplied.')+'}',r'\end{figure}',r'\FloatBarrier']
+                r'\caption{'+escape(p.get('caption',p['group']+'. Intervals are shown only where supplied.'))+'}',r'\end{figure}',r'\FloatBarrier']
     if bib and (CITE.search(draft['abstract']) or any(CITE.search(s['text']) for s in draft['sections'])):
         tex += [r'\clearpage',r'\bibliographystyle{plainnat}',r'\bibliography{references}']
     tex += [r'\clearpage\appendix\section{Researcher review}',

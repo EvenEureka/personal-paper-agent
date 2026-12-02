@@ -6,7 +6,7 @@
 
 ## 实现状态与技术报告
 
-当前开发版本 **0.3.1**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
+当前开发版本 **0.4.0**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
 [技术报告 LaTeX 源码](docs/report.tex)、[验证记录](docs/VALIDATION.md)和
 [贡献指南](CONTRIBUTING.md)。当前是公开开发仓库，许可证选择与正式包发布仍待完成。
 
@@ -197,3 +197,26 @@ paperagent eval-run deliverables/eval-mock
 再次 `eval-run` 恢复已有试验，不重复完成的调用。结果是技术运行情况，
 不是论文质量排名。基线差异、预算、失败记录、真实模型入口及未实现部分见
 [docs/EVALUATION.md](docs/EVALUATION.md)。
+
+## 三个平等角色的协作流程（0.4）
+
+`paperagent team PROJECT --rounds 1` 启动 figures、writer、checker 三个角色。
+没有主模型：程序只管理预算、冻结证据、交接与产物哈希；每个角色都能阻止接受。
+每轮规划图表、写作、三份独立审核，共五次 harness 调用；真实后端需要 `--live`。
+
+Writer 加载用户提供的 TrustMem 结构笔记提炼的
+[写作 skill](src/paperagent/skills/trustmem-writing/SKILL.md)：
+problem → gap → insight → design → evidence，并明确限制其证据范围。
+三个角色有版本化的有限参考库，不声称已经记住所有论文或达到顶会质量。
+
+```sh
+paperagent init ./team-demo --demo
+paperagent team ./team-demo --rounds 1
+# 恢复时使用相同轮数；真实后端还需 --live
+paperagent team ./team-demo --rounds 1 --run-id RUN_ID
+```
+
+当前验证是 mock 协作、真实绘图/编译及失败恢复；尚未完成新流程的 live 模型质量评估。
+模型审核接收文本、图表规格与技术检查，不接收页面图像，不能替代视觉审核。
+Team 产物位于运行目录的 `team/round-NNN/`，普通 `export` 尚未集成此流程。
+完整协议、角色配置和限制见 [PEER_WORKFLOW.md](docs/PEER_WORKFLOW.md)。

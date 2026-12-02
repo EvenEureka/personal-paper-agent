@@ -110,3 +110,31 @@ show that multiple models write better, that agreement is independent, or that
 all three peers actually inspected a visual artifact. A credible quality study
 still needs matched inputs, fair resource accounting, failure retention, stronger
 baselines and independent annotations across held-out projects.
+
+## Per-role models and saved artifacts
+
+By default all roles inherit `model` in `paperagent.json`. Optional `team` entries
+merge per-role provider/model settings, for example:
+
+```json
+"team": {
+  "figures": {"provider": "openai", "model": "YOUR_ENABLED_MODEL"},
+  "writer": {"provider": "claude-cli", "model": "YOUR_ENABLED_MODEL"},
+  "checker": {"provider": "openai", "model": "YOUR_ENABLED_MODEL"}
+}
+```
+
+This configuration does not authenticate those providers, increase budgets, or
+claim their live operation was verified. All roles share the configured budget.
+A new run freezes input hashes, role models, installed reference memories and the
+writing skill. Resume permits an explicitly changed budget but rejects changed
+research inputs, role settings, code, skill or round count. It checks stored
+provenance and round artifacts before reusing signoffs; changes during execution
+also block completion. Finished resumes add no model calls.
+
+Each round stores its draft, claim links, figure plan, PDF/TeX/vector plots,
+checks, each role's signoff and the aggregate decision. Signoffs refer to the same
+artifact hash. A working draft with manual/visual checks remains
+`needs_researcher`; exhausted actionable revisions are `blocked` and the CLI exits
+nonzero. Unit omissions in protected methods/limitations require researcher input,
+since the revision guard does not silently rewrite those sections.
