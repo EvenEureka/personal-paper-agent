@@ -138,3 +138,39 @@ artifact hash. A working draft with manual/visual checks remains
 `needs_researcher`; exhausted actionable revisions are `blocked` and the CLI exits
 nonzero. Unit omissions in protected methods/limitations require researcher input,
 since the revision guard does not silently rewrite those sections.
+
+## Complete skills and independent paper audit (0.5)
+
+All three peers now load their complete packaged procedure and rubric:
+`scientific-figures`, `trustmem-writing`, and `paper-checker`. Instructions are
+actually included in the role request, not merely linked in documentation. All
+procedures, rubrics and reference memories are frozen with the run. Changing any
+of them invalidates resume; it does not silently upgrade old approvals.
+
+Before review, `paper-contract.json` links explicit bound sentences and section
+locations to evidence IDs, original value/interval pointers, units, file hashes
+and planned figure IDs. Its identity is included in the reviewed artifact hash.
+Each peer receives this contract. Invalid evidence/figure references fail closed;
+missing source provenance and unmentioned declared evidence produce non-waivable
+checks. Unmentioned evidence is a request to resolve coverage, not permission to
+invent a result or pad prose. An explicit inclusion-policy editor is not yet built.
+
+```sh
+paperagent team-audit ./my-project
+paperagent team-audit ./my-project --run-id TEAM_RUN_ID
+```
+
+This independent read-only command makes no model calls and does not update
+`latest`. It checks saved provenance, artifact files, the contract identity and
+peer signoffs, then compares current research inputs with the saved snapshot.
+It returns JSON containing the contract, peer verdicts, findings, changed inputs
+and a `deliverable` flag. Staleness is a reported condition, not a command error;
+consume `status` and `deliverable` in scripts. Corrupt artifacts are command errors.
+An old 0.4 run lacks the contract and requires a new run for this audit.
+
+The contract builder records supplied source hashes; runtime/audit perform the
+freshness checks. Source links do not prove semantic entailment or verify the
+original experiment. These controls catch accidental corruption and stale files,
+not an attacker deliberately rewriting every file and its hashes. Visual review
+still requires a separate human/vision path. See [HARNESS_DIFFERENCE.md](HARNESS_DIFFERENCE.md)
+for implemented differences and a proposed matched generic-multi-agent evaluation.

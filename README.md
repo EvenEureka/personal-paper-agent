@@ -6,7 +6,7 @@
 
 ## 实现状态与技术报告
 
-当前开发版本 **0.4.0**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
+当前开发版本 **0.5.0**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
 [技术报告 LaTeX 源码](docs/report.tex)、[验证记录](docs/VALIDATION.md)和
 [贡献指南](CONTRIBUTING.md)。当前是公开开发仓库，许可证选择与正式包发布仍待完成。
 
@@ -220,3 +220,19 @@ paperagent team ./team-demo --rounds 1 --run-id RUN_ID
 模型审核接收文本、图表规格与技术检查，不接收页面图像，不能替代视觉审核。
 Team 产物位于运行目录的 `team/round-NNN/`，普通 `export` 尚未集成此流程。
 完整协议、角色配置和限制见 [PEER_WORKFLOW.md](docs/PEER_WORKFLOW.md)。
+
+## 论文专用约束与完整角色 skills（0.5）
+
+三个角色分别加载完整的 [Figures skill](src/paperagent/skills/scientific-figures/SKILL.md)、
+[Writer skill](src/paperagent/skills/trustmem-writing/SKILL.md)、
+[Checker skill](src/paperagent/skills/paper-checker/SKILL.md)，并冻结其版本。
+`paper-contract.json` 把显式数值主张与来源字段、单位、区间及图表关联；
+模型一致同意也不能绕过覆盖与完整性检查。
+
+```sh
+paperagent team-audit ./team-demo
+```
+
+审计不调用模型、不改写状态；输入变更会标记旧审核过期。
+它检查显式关联与文件状态，不证明全部语义主张正确。
+[与通用 multi-agent 的具体区别及检验方案](docs/HARNESS_DIFFERENCE.md)。

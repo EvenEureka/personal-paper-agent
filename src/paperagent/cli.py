@@ -30,6 +30,7 @@ def main(argv=None):
     p=sub.add_parser('init'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--demo',action='store_true'); p.add_argument('--interactive',action='store_true'); p.add_argument('--template',default='neurips2026',choices=['neurips2026'])
     for name in ('inspect','draft','build','check','review','collaborate','refine','run'):
         p=sub.add_parser(name); p.add_argument('project',nargs='?',default='.')
+    p=sub.add_parser('team-audit'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--run-id')
     p=sub.add_parser('team'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--rounds',type=int,default=1); p.add_argument('--live',action='store_true'); p.add_argument('--run-id')
     p=sub.add_parser('resume'); p.add_argument('run_id',nargs='?'); p.add_argument('--project',default='.')
     p=sub.add_parser('export'); p.add_argument('run_id',nargs='?'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
@@ -52,7 +53,10 @@ def main(argv=None):
     p=sub.add_parser('answer'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--id',required=True); p.add_argument('--text',required=True)
     args=parser.parse_args(argv)
     try:
-        if args.command=='team':
+        if args.command=='team-audit':
+            from .team_audit import audit
+            result=audit(args.project,args.run_id)
+        elif args.command=='team':
             from .team import execute
             result=execute(args.project,rounds=args.rounds,live=args.live,run_id=args.run_id)
             print(json.dumps(result,indent=2,ensure_ascii=False))

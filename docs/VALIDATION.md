@@ -179,3 +179,32 @@ writer reference libraries are limited curated resources, not comprehensive
 learned memory. No live/paid provider calls or scientific quality comparisons
 were made for this milestone. Three equal roles do not imply independent errors
 or publication-level writing quality.
+
+## 0.5.0 complete role skills and paper artifact contract
+
+Regression suite: **137 passed in 57.57 seconds**. Every peer loads a complete
+packaged SKILL.md/rubric, injected into real request construction and frozen in
+run provenance. Tests inspect those actual payloads/system prompts, not only file
+existence. The paper contract links bound sentences to original scalar/interval
+pointers, source hashes, units and planned figure IDs and enters all three reviews.
+
+New tests cover contract coverage, unknown IDs, provenance, interval pointers,
+hash changes and read-only audit. An adversarial controlled-response case has all
+three mock peers accept a manuscript omitting supplied evidence; the deterministic
+coverage gate still blocks delivery. Another case changes source data after review
+and audit reports stale. Corrupt contract files are rejected. This tests mechanical
+constraints, not scientific quality or every possible unbound assertion.
+
+A real CLI mock demo generated a paper, five role calls and three same-artifact
+signoffs. `team-audit` returned its claim/figure/source links and retained
+needs_researcher/manual review. No paid model call, new empirical claim or
+matched quality comparison was performed. Figure/checker skills explicitly state
+that text-only signoff cannot establish rendered-image quality. The differentiated
+harness proposal is now partly executable; matched three-peer comparative efficacy
+remains untested.
+
+The 0.5.0 wheel was independently installed with no dependency changes. Outside
+the source checkout and with PYTHONPATH unset, all three complete skills loaded
+(figures 15,425; writer 12,175; checker 7,364 characters), and the installed
+`team_audit.audit` returned the saved demo's two explicit claims and
+needs_researcher status without a provider call.

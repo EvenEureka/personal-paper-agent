@@ -62,7 +62,9 @@ replication merely from a plotted interval. Unknowns become researcher questions
 Use plain text in the required JSON schema, never model-authored LaTeX or scripts.
 
 When asked for peer-signoff, inspect the exact shared draft, evidence, figure plan
-and supplied checks. Do not claim to have seen pixels or a PDF unless its visual
+and supplied checks. When paper_contract is present, inspect its evidence/claim/figure links
+and coverage issues. Its links are mechanical provenance, not proof of meaning.
+An accept vote cannot override a deterministic blocking issue. Do not claim to have seen pixels or a PDF unless its visual
 content was actually supplied. Independent signoff means your own assessment of
 this artifact, not deference to a peer's verdict. Use accept only when no unresolved
 findings remain in your remit. Use revise for changes supported by existing facts;
@@ -171,3 +173,24 @@ def load_writing_skill():
         raise AgentError('Writing skill has invalid size or rubric')
     return {'instructions': instructions, 'rubric': rubric,
             'provenance': rubric.get('provenance', {})}
+
+
+_ROLE_SKILLS = {'figures': 'scientific-figures', 'writer': 'trustmem-writing', 'checker': 'paper-checker'}
+
+
+def load_role_skill(role):
+    """Load a packaged procedure, never a path or instruction supplied by a paper."""
+    if role not in _ROLE_SKILLS:
+        raise AgentError('Unknown skill role')
+    base = files('paperagent').joinpath('skills', _ROLE_SKILLS[role])
+    try:
+        instructions = base.joinpath('SKILL.md').read_text(encoding='utf-8')
+        rubric = json.loads(base.joinpath('rubric.json').read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise AgentError('Role skill missing or invalid: ' + role) from exc
+    if not instructions.strip() or len(instructions.encode()) > 65536 or not isinstance(rubric, dict):
+        raise AgentError('Invalid role skill: ' + role)
+    if rubric.get('role', role) != role:
+        raise AgentError('Role skill rubric mismatch')
+    return {'role': role, 'name': _ROLE_SKILLS[role], 'instructions': instructions,
+            'rubric': rubric, 'provenance': rubric.get('provenance', {})}

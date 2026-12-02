@@ -10,7 +10,7 @@ ROLES = ('figures', 'writer', 'checker')
 
 
 def execute(project, *, rounds=1, live=False, run_id=None):
-    from .peer_contracts import ROLE_PROMPTS, load_memory, load_writing_skill
+    from .peer_contracts import ROLE_PROMPTS, load_memory, load_role_skill
     from .figure_peer import validate_plan
     from .checker_peer import check_manuscript, validate_signoff, decision
     if type(rounds) is not int or not 1 <= rounds <= 3:
@@ -26,10 +26,11 @@ def execute(project, *, rounds=1, live=False, run_id=None):
         if setting['provider'] != 'mock' and not live:
             raise AgentError('Team live generation requires --live; no model call made')
     memories = {role: load_memory(role) for role in ROLES}
-    skill = load_writing_skill()
+    role_skills = {role: load_role_skill(role) for role in ROLES}
+    skill = role_skills['writer']
     engine = digest({p.name: digest(p.read_bytes()) for p in Path(__file__).parent.glob('*.py')})
     frozen = {'snapshot': input_snapshot(root, c), 'models': settings,
-              'memories': memories, 'writing_skill': skill, 'engine': engine, 'rounds': rounds}
+              'memories': memories, 'writing_skill': skill, 'role_skills': role_skills, 'engine': engine, 'rounds': rounds}
     with project_lock(root):
         run = Run(root, run_id=run_id, new=run_id is None)
         board = run.path / 'team.json'
@@ -78,14 +79,14 @@ def execute(project, *, rounds=1, live=False, run_id=None):
                 def model_json(name, stage, role, data):
                     output = folder / name
                     rel = str(output.relative_to(run.path))
-                    model_payload = dict(data, role=role, role_memory=memories[role])
+                    model_payload = dict(data, role=role, role_memory=memories[role], role_skill=role_skills[role])
                     if role == 'writer':
                         model_payload['writing_skill'] = skill
                     def generate():
                         if input_snapshot(root, config(root)) != frozen['snapshot']:
                             raise AgentError('Team inputs changed during execution; start a new run')
                         value = run.call(stage, model_payload, settings[role],
-                                         system_prompt=ROLE_PROMPTS[role])
+                                         system_prompt=ROLE_PROMPTS[role] + '\nInstalled role procedure:\n' + role_skills[role]['instructions'])
                         write_json(output, value)
                     run.stage(f'team-{index}-{name}', [model_payload, settings[role]], generate, [rel])
                     return read_json(output)
@@ -100,6 +101,10 @@ def execute(project, *, rounds=1, live=False, run_id=None):
                         p.get('strict_numeric_bindings', False))
                 claims, draft_issues = (validate_revision(prior, draft, *args) if prior else validate_draft(draft, *args))
                 write_json(folder / 'claims.json', claims)
+                from .paper_contract import build_contract
+                paper_contract = build_contract(draft, evidence, plan)
+                write_json(folder / 'paper-contract.json', paper_contract)
+                issues += paper_contract['issues']
                 unit_issues = check_manuscript(draft, evidence)
                 for issue in unit_issues:
                     for section_index, section in enumerate(draft['sections']):
@@ -124,7 +129,7 @@ def execute(project, *, rounds=1, live=False, run_id=None):
                 signoffs = {}
                 for role in ROLES:
                     vote = model_json(f'{role}-signoff.json', 'peer-signoff', role,
-                                      dict(payload, draft=draft, figure_plan=plan, checks=issues,
+                                      dict(payload, draft=draft, figure_plan=plan, paper_contract=paper_contract, checks=issues,
                                            artifact_hash=artifact_hash,
                                            review_scope='Text, figure specification and deterministic PDF checks only; no visual image review.'))
                     signoffs[role] = dict(validate_signoff(vote, evidence), artifact_hash=artifact_hash)
