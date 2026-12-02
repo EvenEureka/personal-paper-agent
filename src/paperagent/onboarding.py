@@ -143,13 +143,15 @@ def status(root):
     expected = state.get('stages', {}).get('compile', {}).get('outputs', {}).get('artifacts/paper.pdf')
     pdf_intact = pdf.exists() and expected == digest(pdf.read_bytes())
     calls = state['calls']
+    review_path = content / 'review.json'
+    findings = read_json(review_path).get('findings',[]) if review_path.exists() else []
     return {'run_id': run_id, 'status': state['status'], 'inputs_changed': stale,
             'stages': {k:v['status'] for k,v in state['stages'].items()},
             'model_calls': len(calls), 'cost_usd': sum(c['cost_usd'] for c in calls) if calls and all(c.get('cost_usd') is not None for c in calls) else 'unknown',
             'reported_input_tokens': sum(c.get('input_tokens',0) or 0 for c in calls),
             'reported_output_tokens': sum(c.get('output_tokens',0) or 0 for c in calls),
             'usage_incomplete': any(c.get('status')!='done' for c in calls),
-            'active_revision': revision, 'questions': questions,
+            'active_revision': revision, 'questions': questions, 'review_findings': findings,
             'pdf': str(pdf) if pdf.exists() else None, 'pdf_hash_verified': pdf_intact,
             'next': 'paperagent run PROJECT' if stale else 'paperagent resume --project PROJECT',
             'scientific_validation': False}

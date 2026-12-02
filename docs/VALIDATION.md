@@ -101,3 +101,14 @@ After the final diagnostics/default-directory changes, the onboarding suite also
 passed (6 tests). An actual PTY wizard created a synthetic mock project, then
 `doctor`, `run`, `status` and `export` completed with five mock model calls and one
 accepted revision. No paid calls or native Claude Code/Codex login reuse occurred.
+
+## Result discovery and explicit import
+
+Regression suite: **76 passed in 27.75 seconds**. Discovery/import tests cover
+read-only scans, explicit selection, stale source hashes, atomic failure, duplicate
+mappings, escaped JSON pointers, conflicting conditions, CSV validation, ambiguous
+JSON, path restrictions and bounded scans. Status now includes current review
+findings. A real CLI sequence scanned a synthetic CSV, imported two conditions,
+ran five mock calls and produced a three-page PDF. Both imported numeric values
+were found in extracted PDF text, and every page rendered. This verifies import
+and orchestration, not scientific writing quality; no paid calls were made.

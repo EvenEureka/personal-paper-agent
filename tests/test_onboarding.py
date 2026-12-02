@@ -74,3 +74,15 @@ def test_wizard_records_model_but_never_requests_key(tmp_path,monkeypatch):
     assert c['project']['title']=='Title'
     assert c['model']['provider']=='anthropic'
     assert c['collaboration']['reviewer']['model']=='test-model'
+
+
+def test_status_includes_researcher_review_findings(tmp_path):
+    from paperagent.core import write_json
+    setup(tmp_path,'neurips2026',demo=True)
+    folder=tmp_path/'.paperagent/runs/test-run'
+    folder.mkdir(parents=True)
+    (tmp_path/'.paperagent/latest').write_text('test-run')
+    write_json(folder/'run.json',{'status':'needs_researcher','calls':[],'stages':{}})
+    findings=[{'severity':'manual','message':'Clarify the held-out split','evidence_ids':[]}]
+    write_json(folder/'review.json',{'findings':findings})
+    assert status(tmp_path)['review_findings']==findings

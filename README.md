@@ -17,7 +17,8 @@ paperagent export --project ./my-demo --output ./my-paper
 ```
 
 演示使用明确标注的合成数据和 mock 模型。自己的项目用 `init --interactive`、
-`add-evidence` 和 `configure --provider anthropic --model MODEL_ID` 配置。
+`scan` / `import-evidence`（或 `add-evidence`）和
+`configure --provider anthropic --model MODEL_ID` 配置。
 [完整上手指南（English）](docs/QUICKSTART.md)说明安装、Claude/GPT API、恢复和当前边界。
 尚未发布 PyPI 包；现有 Claude Code/Codex 登录不会自动转成 API 凭证。
 

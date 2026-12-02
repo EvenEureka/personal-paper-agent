@@ -113,3 +113,33 @@ supply an explicit run ID. No existing run means an error rather than silently
 creating a new one. Successful stages/paid responses are retained. After changing
 experiment inputs, `run` creates a new run and preserves the old one. Budget
 exhaustion requires an explicit configuration change before resuming.
+
+## Discover and import result fields
+
+Avoid typing long JSON pointers by inspecting a specific result file first:
+
+```sh
+paperagent scan ./my-study --source results.json
+paperagent import-evidence ./my-study --source results.json \
+  --select /accuracy --select /f1 \
+  --unit ratio --dataset held-out --condition baseline
+```
+
+`scan` is read-only and makes no model calls. It reports finite numeric fields,
+including numeric strings, and their pointers. Seeds/hyperparameters may also
+appear: discovery does not classify them as scientific evidence. Only explicitly
+selected fields are imported. CSV pointers use `/ROW_INDEX/COLUMN_NAME`.
+
+Units, dataset and condition are explicitly supplied; the metric label defaults
+to the last pointer component (override with `--metric`). This lexical label is
+not scientific interpretation. Import different conditions/units in separate
+commands. If two fields describe the same metric/scope but disagree, the import
+fails instead of silently picking a winner. More detailed scope and CI mapping
+still use the project configuration.
+
+Pass `--expected-sha256 HASH_FROM_SCAN` to refuse import if the file changed after
+inspection. A failed selection or conflict leaves configuration unchanged. Existing
+mappings are never overwritten. JSON with duplicate keys and CSV with duplicate
+headers or mismatched row widths are rejected. Scanning supports one explicitly
+selected JSON/CSV file, up to 10 MB, 1,000 candidates and 50 nested levels; it does
+not recursively ingest an arbitrary repository, execute scripts or read secrets.

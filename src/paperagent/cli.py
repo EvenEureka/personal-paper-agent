@@ -39,9 +39,21 @@ def main(argv=None):
     p=sub.add_parser('add-evidence'); p.add_argument('project',nargs='?',default='.')
     for name in ('id','source','pointer','unit','dataset','metric','condition'):
         p.add_argument('--'+name,required=True)
+    p=sub.add_parser('scan'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--source',required=True)
+    p=sub.add_parser('import-evidence'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--source',required=True)
+    p.add_argument('--select',action='append',required=True); p.add_argument('--expected-sha256'); p.add_argument('--metric')
+    for name in ('unit','dataset','condition'): p.add_argument('--'+name,required=True)
     args=parser.parse_args(argv)
     try:
-        if args.command in ('status','doctor'):
+        if args.command=='scan':
+            from .importing import scan
+            result=scan(args.project,args.source)
+        elif args.command=='import-evidence':
+            from .importing import import_evidence
+            with project_lock(Path(args.project).resolve()):
+                result=import_evidence(args.project,args.source,args.select,unit=args.unit,dataset=args.dataset,
+                    condition=args.condition,metric=args.metric,expected_sha256=args.expected_sha256)
+        elif args.command in ('status','doctor'):
             from . import onboarding
             result=getattr(onboarding,args.command)(args.project)
             if args.json:
