@@ -3,7 +3,7 @@ from collections import Counter
 import difflib
 import json
 import re
-from .core import AgentError, TOKEN, CITE, validate_draft
+from .core import AgentError, TOKEN, CITE, citation_keys, validate_draft
 
 
 def validate_review(review, evidence):
@@ -25,11 +25,11 @@ def protected_heading(heading):
     return bool(re.search(r'method|design|limitation|伦理|方法|局限', heading, re.I))
 
 
-def validate_revision(previous, candidate, evidence, bibkeys):
+def validate_revision(previous, candidate, evidence, bibkeys, forbidden_phrases=(), strict_numbers=False):
     """Reject detectable changes to facts. This does not prove semantic equivalence."""
     if not isinstance(candidate, dict):
         raise AgentError('Revision must be a draft object')
-    claims, issues = validate_draft(candidate, evidence, bibkeys)
+    claims, issues = validate_draft(candidate, evidence, bibkeys, forbidden_phrases, strict_numbers)
     before = previous['sections']; after = candidate['sections']
     if [s['heading'] for s in before] != [s['heading'] for s in after]:
         raise AgentError('Revision cannot change section structure')
@@ -40,7 +40,7 @@ def validate_revision(previous, candidate, evidence, bibkeys):
             raise AgentError(f'Revision changed protected methods/limitations section: {heading}')
         if Counter(TOKEN.findall(old)) != Counter(TOKEN.findall(new)):
             raise AgentError(f'Revision changed evidence bindings in {heading}')
-        if Counter(CITE.findall(old)) != Counter(CITE.findall(new)):
+        if Counter(citation_keys(old)) != Counter(citation_keys(new)):
             raise AgentError(f'Revision changed citations in {heading}')
         numbers = lambda s: Counter(re.findall(r'\d+(?:\.\d+)?', TOKEN.sub('', CITE.sub('', s))))
         if numbers(old) != numbers(new):

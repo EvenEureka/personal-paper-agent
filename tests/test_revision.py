@@ -173,3 +173,77 @@ def test_changed_review_cannot_export_as_completed(project,tmp_path):
     write_json(run.content_path('review.json'),review)
     with pytest.raises(AgentError,match='stale or changed'):run.export(tmp_path/'out')
     assert not (tmp_path/'out').exists()
+
+
+def test_invalid_review_response_retained_without_repeat_call(project,monkeypatch):
+    invoke=providers.invoke
+    def malformed(stage,payload,settings):
+        if stage=='review':
+            return {'summary':'diagnostic','findings':[{'severity':'info','message':'unsupported severity','evidence_ids':[]}]},{'cost_usd':None}
+        return invoke(stage,payload,settings)
+    monkeypatch.setattr(providers,'invoke',malformed)
+    run=Run(project);run.draft()
+    with pytest.raises(AgentError,match='Malformed'):run.review()
+    count=len(run.state['calls'])
+    response=run.path/run.state['calls'][-1]['response_path']
+    assert read_json(response)['findings'][0]['severity']=='info'
+    with pytest.raises(AgentError,match='Malformed'):Run(project,run.id).review()
+    assert len(Run(project,run.id).state['calls'])==count
+
+
+def test_declared_claim_constraint_rejects_incorrect_judge_description():
+    from paperagent.core import validate_draft
+    d={'abstract':'Human-judged accuracy improved.','sections':[{'heading':'Results','text':'Results.'}]}
+    with pytest.raises(AgentError,match='claim constraint'):
+        validate_draft(d,[],set(),['human-judged'])
+    validate_draft(d,[],set())  # Restrictions belong to a project, never global research defaults.
+
+
+def test_grouped_citations_are_validated_and_rendered():
+    from paperagent.core import validate_draft
+    from paperagent.render import text_tex
+    d={'abstract':'Evidence [@first; @second].','sections':[{'heading':'Intro','text':'No other citations.'}]}
+    validate_draft(d,[],{'first','second'})
+    assert text_tex(d['abstract'],{})==r'Evidence \citep{first,second}.'
+    with pytest.raises(AgentError,match='Unresolved citations'):validate_draft(d,[],{'first'})
+    d['abstract']='Evidence [@first, @second].'
+    with pytest.raises(AgentError,match='Malformed citation'):validate_draft(d,[],{'first','second'})
+
+
+def test_confidence_tokens_bind_to_source_and_strict_numbers():
+    from paperagent.core import validate_draft
+    from paperagent.render import text_tex
+    ev=[{'id':'gain','value':8.9,'confidence_interval':[6.1,11.9],'decimals':1,'caveat':'Reported interval'}]
+    d={'abstract':'F1: {{gain}} ({{gain:lo}} to {{gain:hi}}).',
+       'sections':[{'heading':'Results','text':'BM25 uses the supplied evidence.'}]}
+    claims,_=validate_draft(d,ev,set(),strict_numbers=True)
+    assert claims[0]['numbers']=={'gain':8.9,'gain:lo':6.1,'gain:hi':11.9}
+    assert text_tex(d['abstract'],{'gain':ev[0]})=='F1: 8.9 (6.1 to 11.9).'
+    d['abstract']='F1 improved 8.9 points ({{gain}}).'
+    with pytest.raises(AgentError,match='Unbound numerical'):validate_draft(d,ev,set(),strict_numbers=True)
+    d['abstract']='Bounds {{gain:lo}}.';ev[0]['confidence_interval']='unknown'
+    with pytest.raises(AgentError,match='No confidence'):validate_draft(d,ev,set(),strict_numbers=True)
+
+
+def test_actual_token_usage_releases_successful_reservation(project):
+    run=Run(project)
+    payload={'project':{'goal':'one'},'evidence':[]}
+    run.call('outline',payload)
+    reserve=run.state['calls'][0]['reserved_tokens']
+    run.c['budget']['max_tokens']=reserve+1
+    run.call('outline',{'project':{'goal':'two'},'evidence':[]})
+    assert len(run.state['calls'])==2
+
+
+def test_strict_initial_draft_gets_one_validation_repair(project,monkeypatch):
+    c=read_json(project/'paperagent.json');c['project']['strict_numeric_bindings']=True
+    write_json(project/'paperagent.json',c)
+    invoke=providers.invoke
+    def invalid_first(stage,payload,settings):
+        draft,usage=invoke(stage,payload,settings)
+        if stage=='draft':draft['abstract']='Score is 99.'
+        return draft,usage
+    monkeypatch.setattr(providers,'invoke',invalid_first)
+    run=Run(project);run.draft()
+    assert [c['stage'] for c in run.state['calls']]==['outline','draft','draft-repair']
+    assert '99' not in run.require_current()['content']['abstract']

@@ -5,7 +5,7 @@ import shutil
 import subprocess
 from importlib.resources import files
 from pathlib import Path
-from .core import AgentError, TOKEN, CITE, escape, number, write_json
+from .core import AgentError, TOKEN, CITE, citation_keys, escape, number, write_json
 
 
 def text_tex(text, byid):
@@ -15,9 +15,10 @@ def text_tex(text, byid):
     for m in pattern.finditer(text):
         chunks.append(escape(text[pos:m.start()]))
         if m.group(1):
-            chunks.append(escape(number(byid[m.group(1)])))
+            eid, _, field=m.group(1).partition(':')
+            chunks.append(escape(number(byid[eid],field or 'value')))
         else:
-            chunks.append(r'\citep{' + m.group(2) + '}')
+            chunks.append(r'\citep{' + ','.join(citation_keys(m.group(0))) + '}')
         pos = m.end()
     chunks.append(escape(text[pos:]))
     return ''.join(chunks)
@@ -97,7 +98,7 @@ def render(out, c, evidence, draft, root):
                 r'\input{'+p['name']+'-table.tex}',r'\end{table}',
                 r'\begin{figure}[htbp]\centering',r'\includegraphics[width=\linewidth]{figures/'+p['name']+'.pdf}',
                 r'\caption{'+escape(p['group']+'. Intervals are shown only where supplied.')+'}',r'\end{figure}',r'\FloatBarrier']
-    if bib and any(CITE.search(s['text']) for s in draft['sections']):
+    if bib and (CITE.search(draft['abstract']) or any(CITE.search(s['text']) for s in draft['sections'])):
         tex += [r'\clearpage',r'\bibliographystyle{plainnat}',r'\bibliography{references}']
     tex += [r'\clearpage\appendix\section{Researcher review}',
             'This working draft is not submission ready. Evidence links do not prove scientific correctness. '

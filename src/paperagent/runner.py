@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 from . import __version__
 from . import providers, render
+from .contracts import SCHEMAS
 from .revision import validate_review, validate_revision, revision_diff
 from .core import (AgentError, config, digest, input_snapshot, inspect_project, read_json,
                    write_json, local, validate_draft, bibliography_keys)
@@ -88,6 +89,13 @@ class Run:
 
     def call(self,stage,payload,settings=None):
         settings=settings or self.c['model']; budget=self.c['budget']
+        request_hash=digest({'stage':stage,'payload':payload,'settings':settings,
+                             'system':providers.SYSTEM,'schema':SCHEMAS.get(stage)})
+        for previous in reversed(self.state['calls']):
+            if previous.get('status')=='done' and previous.get('request_hash')==request_hash:
+                response=self.path/previous['response_path']
+                if response.is_file() and digest(response.read_bytes())==previous.get('response_hash'):
+                    return read_json(response)
         attempts=int(budget.get('max_retries',1))+1
         for attempt in range(attempts):
             if len(self.state['calls'])>=budget.get('max_calls',4):
@@ -96,8 +104,10 @@ class Run:
             if size>budget.get('max_input_bytes',100000):
                 raise AgentError('Model input exceeds byte budget')
             # Reserve a conservative upper bound (UTF-8 bytes) rather than underestimating tokens.
-            reserve=size+len(providers.SYSTEM.encode())+settings.get('max_output_tokens',6000)+512
-            consumed=sum(x.get('reserved_tokens',0) for x in self.state['calls'])
+            reserve=size+len(providers.SYSTEM.encode())+len(json.dumps(SCHEMAS.get(stage,{})).encode())+settings.get('max_output_tokens',6000)+512
+            consumed=sum(x['input_tokens']+x['output_tokens']
+                         if x.get('status')=='done' and isinstance(x.get('input_tokens'),int) and isinstance(x.get('output_tokens'),int)
+                         else x.get('reserved_tokens',0) for x in self.state['calls'])
             if consumed+reserve>budget.get('max_tokens',100000):
                 raise AgentError('Conservative token budget exhausted')
             rates=settings.get('usd_per_million_tokens')
@@ -110,11 +120,14 @@ class Run:
             else:
                 estimated=0
             call={'stage':stage,'provider':settings['provider'],'requested_model':settings.get('model'),
-                  'status':'started','reserved_tokens':reserve,'reserved_usd':estimated,'cost_usd':None}
+                  'status':'started','request_hash':request_hash,'reserved_tokens':reserve,'reserved_usd':estimated,'cost_usd':None}
             self.state['calls'].append(call); self.save()
             try:
                 result,usage=providers.invoke(stage,payload,settings)
-                call.update(usage,status='done'); self.save()
+                response=self.path/f'responses/{len(self.state["calls"]):04d}.json'
+                write_json(response,result)
+                call.update(usage,status='done',response_path=str(response.relative_to(self.path)),
+                            response_hash=digest(response.read_bytes())); self.save()
                 return result
             except (httpx.TimeoutException,httpx.NetworkError) as e:
                 call.update(status='failed',error=type(e).__name__); self.save()
@@ -146,7 +159,15 @@ class Run:
             d=p.get('draft') if researcher else self.call('draft',dict(payload,outline=read_json(self.path/'outline.json')))
             if not d:
                 raise AgentError('researcher provider requires project.draft')
-            claims,issues=validate_draft(d,evidence,bibliography_keys(self.root,self.c))
+            try:
+                claims,issues=validate_draft(d,evidence,bibliography_keys(self.root,self.c),
+                    p.get('forbidden_claim_phrases',[]),p.get('strict_numeric_bindings',False))
+            except AgentError as error:
+                if researcher:
+                    raise
+                d=self.call('draft-repair',dict(payload,draft=d,validation_errors=[str(error)]))
+                claims,issues=validate_draft(d,evidence,bibliography_keys(self.root,self.c),
+                    p.get('forbidden_claim_phrases',[]),p.get('strict_numeric_bindings',False))
             write_json(self.path/'draft.json',{'snapshot':report['snapshot'],'content':d,
                 'origin':'researcher' if researcher else self.c['model']['provider'],'issues':issues})
             write_json(self.path/'claims.json',claims)
@@ -197,7 +218,7 @@ class Run:
         self.state['target']='build'; self.save()
         d=self.require_current(); report=self.inspect()
         ev=report['evidence']; out=self.path/'artifacts'
-        claims,issues=validate_draft(d['content'],ev,bibliography_keys(self.root,self.c))
+        claims,issues=validate_draft(d['content'],ev,bibliography_keys(self.root,self.c),self.c['project'].get('forbidden_claim_phrases',[]),self.c['project'].get('strict_numeric_bindings',False))
         def rendering():
             render.render(out,self.c,ev,d['content'],self.root)
         self.stage('render',[d,self.c['profile'],self.c['template'],ev],rendering,
@@ -308,7 +329,7 @@ class Run:
                 candidate = read_json(folder/'candidate.json')
                 def accept():
                     claims,issues=validate_revision(d['content'],candidate,report['evidence'],
-                                                   bibliography_keys(self.root,self.c))
+                                                   bibliography_keys(self.root,self.c),self.c['project'].get('forbidden_claim_phrases',[]),self.c['project'].get('strict_numeric_bindings',False))
                     if candidate == d['content']:
                         raise AgentError('Revision made no progress; researcher intervention required')
                     issues.append({'severity':'manual','code':'revision_semantics',
@@ -380,6 +401,8 @@ class Run:
             for name in ('draft.json','claims.json','review.json'):
                 if (self.path/name).exists():
                     shutil.copy2(self.path/name,dest/'history'/name)
+        if (self.path/'responses').exists():
+            shutil.copytree(self.path/'responses',dest/'responses')
         if (self.path/'refinement.json').exists():
             shutil.copy2(self.path/'refinement.json',dest/'refinement.json')
         snapshot=input_snapshot(self.root,self.c)

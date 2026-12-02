@@ -28,3 +28,19 @@ def test_missing_key_does_not_dispatch(monkeypatch):
     monkeypatch.delenv('ANTHROPIC_API_KEY',raising=False)
     with pytest.raises(AgentError,match='Missing ANTHROPIC_API_KEY'):
         invoke('draft',{}, {'provider':'anthropic','model':'test-model'})
+
+
+def test_openai_review_uses_strict_enum_schema(monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY','test-only')
+    requests=[]
+    def handler(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200,json={'choices':[{'message':{'content':'{"summary":"ok","findings":[]}'}}],
+                                      'usage':{'prompt_tokens':1,'completion_tokens':1}})
+    client=httpx.Client
+    monkeypatch.setattr(httpx,'Client',lambda **kw:client(transport=httpx.MockTransport(handler),**kw))
+    invoke('review',{}, {'provider':'openai','model':'test-model'})
+    fmt=requests[0]['response_format']
+    assert fmt['type']=='json_schema' and fmt['json_schema']['strict'] is True
+    schema=fmt['json_schema']['schema']
+    assert schema['properties']['findings']['items']['properties']['severity']['enum']==['error','warning','manual']

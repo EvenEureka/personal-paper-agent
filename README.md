@@ -67,7 +67,9 @@ paperagent build ./my-project
 
 JSON 用 RFC 6901 风格指针；CSV 按数据行从零开始索引。`ci` 是两个来源指针，指向已有区间下界/上界。未知样本量、split、聚合口径和区间保留 `unknown`。同 dataset/metric/split/condition/regime 的不同值会报告冲突，需明确区分实验设置。
 
-正文中 `{{active_temp}}` 在构建时绑定证据数值，`[@citation_key]` 只能引用现有 BibTeX key。普通数字会进入人工复核列表；这不是完整的自然语言数值/科学论断校验器。BibTeX 仅允许少量格式命令；不验证外部文献元信息的真实性。
+正文中 `{{active_temp}}` 在构建时绑定证据数值，`{{gain:lo}}` / `{{gain:hi}}` 绑定已提供的区间上下界；`[@citation_key]` 或 `[@first; @second]` 只能引用现有 BibTeX key。默认普通数字会进入人工复核列表。设置 `project.strict_numeric_bindings: true` 会拒绝占位符之外的数字表达（保留 F1、BM25 等字母开头的标识符），避免复制出来的结果随数据更新而过期。初稿校验失败时最多进行一次受预算约束的修复；仍不通过就停止。这不是完整的自然语言数值/科学论断校验器。BibTeX 仅允许少量格式命令；不验证外部文献元信息的真实性。
+
+`project.forbidden_claim_phrases` 可声明项目特有的禁用表述。例如本样例禁止把自动评判称为 “human-judged”。这是明确、保守的词语约束，不是通用语义判断；其他项目不会继承它。
 
 三类配置相互分离：`project` 管研究输入与结论约束；`profile` 管语言、语气、图色；`template` 管会议、匿名模式和总页数提醒。语言偏好会传给模型，当前 pdfLaTeX 路线仅验证了英文/Latin 文本，中文正文需另行实现字体与 XeLaTeX 支持。
 
@@ -76,6 +78,8 @@ JSON 用 RFC 6901 风格指针；CSV 按数据行从零开始索引。`ci` 是�
 ```sh
 paperagent resume RUN_ID --project ./my-project
 ```
+
+OpenAI 调用使用严格的阶段 JSON schema。成功返回的模型响应在后续校验前写入 `responses/`；相同请求可复用，校验失败也保留输出。
 
 每项目独立 `.paperagent/runs/RUN_ID`，记录输入 SHA256、产物 SHA256、阶段耗时、状态、模型请求版本和 token 使用。输入未变且产物完整的阶段不重做；输入变化会阻止旧 PDF 导出，`impact.json` 标记受影响 claim。CLI 重新 `draft` 时为变化后的输入创建新 run，保留旧 run；随后 `build` 更新正文、图表和表格。缺失证据直接阻塞。当前依赖失效按文件/阶段处理，未实现逐字段的最小增量重建。
 

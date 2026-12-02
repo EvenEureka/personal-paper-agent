@@ -79,6 +79,8 @@ This rebuilt working draft binds reported result numbers to evidence IDs. The bi
  ],'questions':['Confirm author details and wording against original protocols.','Complete blind human adjudication for BrowseComp-Plus.','Retain or resolve the timing/date-control limitation.','Verify supplied references and complete the official venue checklist.','This is a deterministic researcher-draft reconstruction, not a live model writing-quality evaluation.']}
 # Clean the harmless trailing editorial markers used above.
 for s in p['draft']['sections']:s['text']=s['text'].rstrip(" '")
+p['forbidden_claim_phrases']=['human-judged','human judged']
+p['strict_numeric_bindings']=True
 write(ROOT/'retrieval/paperagent.json',c)
 s=base();s['profile']['plot_color']='#8e4585'
 s['model'].update(provider='mock',model='mock-v1')

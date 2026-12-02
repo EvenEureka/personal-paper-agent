@@ -21,3 +21,9 @@ Known limitations: no citation metadata verification, no causal semantic checker
 `revision.py` guards section structure, evidence/citation occurrences, literal numbers, questions and protected methodological/limitations sections. It does not prove semantic equivalence. Manual-only findings are returned to the researcher; warning/error findings trigger a bounded writer attempt. No-progress candidates, exhausted budgets and unresolved findings at the round cap stop refinement. A completed revised source export pins the final draft to researcher mode, so rebuilds require no model credentials.
 
 A separate stale-output bug was fixed: redrafting now invalidates render/compile/review before check or export can accept an old PDF. This applies even to direct Python callers reusing a Run object.
+
+## Live-validation changes
+
+`contracts.py` defines strict OpenAI output schemas per stage. The runner records successful structured responses before downstream validation and keys reuse by stage, full input, provider configuration, system prompt and response schema. A validator retry can therefore reuse the same paid response; invalid responses remain inspectable. Failed calls keep conservative token reservations, while known successful usage releases unused reservations.
+
+Citations accept individual or semicolon-grouped keys and fail on malformed groups. Evidence bindings also support confidence-interval endpoints. Project-scoped forbidden phrases and optional strict numeric binding provide deterministic constraints; they are not universal semantic proof. Initial model drafts can receive one validation-repair call before acceptance, inside the same call/token budget. Accepted revisions retain the stricter preservation rules.
