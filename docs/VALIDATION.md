@@ -90,3 +90,14 @@ repetitions of four arms: **8/8 completed, 0 failed**. Total mock calls were dir
 its summary matched the original exactly. All reviewer forms remain unrated.
 No live model calls, human ratings or comparative quality conclusions were made
 in this step. Technical completion is not a measure of factual correctness.
+
+## Terminal onboarding
+
+Regression suite: **69 passed in 27.92 seconds**. Six onboarding tests exercise
+init → run → read-only status → latest-run resume → export, a new run after input
+changes, missing credentials before dispatch, evidence addition without duplicate
+overwrite, terminal requirements, and wizard model configuration without secrets.
+After the final diagnostics/default-directory changes, the onboarding suite also
+passed (6 tests). An actual PTY wizard created a synthetic mock project, then
+`doctor`, `run`, `status` and `export` completed with five mock model calls and one
+accepted revision. No paid calls or native Claude Code/Codex login reuse occurred.

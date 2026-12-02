@@ -4,6 +4,23 @@
 
 当前 MVP 提供显式 JSON/CSV 证据映射、结构化草稿、数据生成的图表与表格、NeurIPS 2026 PDF、claim–evidence 清单、断点恢复、预算与导出。OpenAI、Anthropic/Claude、Google/Gemini 适配器与独立 reviewer 已实现；真实 API 需要用户自己的凭证和明确模型 ID。仓库首个样例默认使用 researcher 模式，第二个合成项目使用 mock；另已完成 gpt-6-luna 的单项目 live 写作/审稿运行，记录见 docs/VALIDATION.md，尚不代表受控质量提升。
 
+## 从终端跑通第一份 PDF
+
+安装后无需 API key 即可体验完整流程：
+
+```sh
+paperagent init ./my-demo --demo
+paperagent doctor ./my-demo
+paperagent run ./my-demo
+paperagent status ./my-demo
+paperagent export --project ./my-demo --output ./my-paper
+```
+
+演示使用明确标注的合成数据和 mock 模型。自己的项目用 `init --interactive`、
+`add-evidence` 和 `configure --provider anthropic --model MODEL_ID` 配置。
+[完整上手指南（English）](docs/QUICKSTART.md)说明安装、Claude/GPT API、恢复和当前边界。
+尚未发布 PyPI 包；现有 Claude Code/Codex 登录不会自动转成 API 凭证。
+
 ## 安装
 
 Python 3.11+；Linux/macOS 的 TeX Live 需要 `latexmk`、pdfLaTeX、BibTeX、NeurIPS 模板依赖。Ubuntu/Debian：

@@ -25,17 +25,44 @@ def init(root,template):
 def main(argv=None):
     parser=argparse.ArgumentParser(prog='paperagent',description='Evidence-grounded experiment-to-paper CLI')
     sub=parser.add_subparsers(dest='command',required=True)
-    p=sub.add_parser('init'); p.add_argument('project'); p.add_argument('--template',default='neurips2026',choices=['neurips2026'])
-    for name in ('inspect','draft','build','check','review','collaborate','refine'):
-        p=sub.add_parser(name); p.add_argument('project')
-    p=sub.add_parser('resume'); p.add_argument('run_id'); p.add_argument('--project',default='.')
-    p=sub.add_parser('export'); p.add_argument('run_id'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
+    p=sub.add_parser('init'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--demo',action='store_true'); p.add_argument('--interactive',action='store_true'); p.add_argument('--template',default='neurips2026',choices=['neurips2026'])
+    for name in ('inspect','draft','build','check','review','collaborate','refine','run'):
+        p=sub.add_parser(name); p.add_argument('project',nargs='?',default='.')
+    p=sub.add_parser('resume'); p.add_argument('run_id',nargs='?'); p.add_argument('--project',default='.')
+    p=sub.add_parser('export'); p.add_argument('run_id',nargs='?'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
     p=sub.add_parser('verify-export'); p.add_argument('directory')
     p=sub.add_parser('eval-init'); p.add_argument('spec'); p.add_argument('--output',required=True)
     p=sub.add_parser('eval-run'); p.add_argument('directory'); p.add_argument('--live',action='store_true'); p.add_argument('--retry-failed',action='store_true')
+    for name in ('status','doctor'):
+        p=sub.add_parser(name); p.add_argument('project',nargs='?',default='.'); p.add_argument('--json',action='store_true')
+    p=sub.add_parser('configure'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--provider',required=True,choices=['mock','openai','anthropic','gemini']); p.add_argument('--model')
+    p=sub.add_parser('add-evidence'); p.add_argument('project',nargs='?',default='.')
+    for name in ('id','source','pointer','unit','dataset','metric','condition'):
+        p.add_argument('--'+name,required=True)
     args=parser.parse_args(argv)
     try:
-        if args.command=='eval-init':
+        if args.command in ('status','doctor'):
+            from . import onboarding
+            result=getattr(onboarding,args.command)(args.project)
+            if args.json:
+                print(json.dumps(result,indent=2,ensure_ascii=False))
+            elif args.command=='doctor':
+                for check in result['checks']:
+                    print(('OK   ' if check['ok'] else 'FAIL ')+check['name'])
+                    if not check['ok']: print('     '+check['fix'])
+                print('Model access was not tested; no network call made.')
+            else:
+                for key,value in result.items():
+                    print(f'{key}: {json.dumps(value,ensure_ascii=False) if isinstance(value,(dict,list)) else value}')
+            return 1 if args.command=='doctor' and not result['ready'] else 0
+        elif args.command in ('configure','add-evidence'):
+            from . import onboarding
+            with project_lock(Path(args.project).resolve()):
+                if args.command=='configure':
+                    result=onboarding.configure(args.project,args.provider,args.model)
+                else:
+                    result=onboarding.add_evidence(args.project,**{k:getattr(args,k) for k in ('id','source','pointer','unit','dataset','metric','condition')})
+        elif args.command=='eval-init':
             from .evaluation import freeze
             result=freeze(args.spec,args.output)
         elif args.command=='eval-run':
@@ -48,26 +75,37 @@ def main(argv=None):
             print(json.dumps(result,indent=2,ensure_ascii=False))
             return 0 if result['passed'] else 1
         elif args.command=='init':
-            result=init(args.project,args.template)
+            from .onboarding import setup
+            result=setup(args.project,args.template,demo=args.demo,interactive=args.interactive)
         elif args.command=='inspect':
             result=inspect_project(Path(args.project),config(args.project))
             print(json.dumps(result,indent=2,ensure_ascii=False))
             return 1 if any(i['severity']=='error' for i in result['issues']) else 0
         else:
             root=Path(args.project).resolve()
+            if args.command in ('resume','export') and args.run_id is None and not (root/'.paperagent/latest').exists():
+                raise AgentError('No run to resume/export. Start with paperagent run PROJECT')
+            if args.command=='run':
+                from .onboarding import doctor
+                diagnosis=doctor(root)
+                if not diagnosis['ready']:
+                    raise AgentError('Preflight failed. Run paperagent doctor PROJECT for fixes; no model call made')
             with project_lock(root):
                 run=Run(root,getattr(args,'run_id',None))
-                if args.command in ('draft','refine') and (run.path/'draft.json').exists():
+                if args.command in ('draft','refine','run') and (run.path/'draft.json').exists():
                     previous=read_json(run.path/'draft.json')['snapshot']
                     if previous!=input_snapshot(root,run.c) or (args.command=='draft' and run.state.get('active_revision',0)):
                         prior=run.id
                         run=Run(root,new=True)
                         run.state['previous_run']=prior; run.save()
+                run.progress=lambda stage,event: print(f'  {stage}: {event}',file=sys.stderr,flush=True)
                 print(f'{args.command}: run {run.id}',file=sys.stderr)
                 if args.command=='resume':
                     target=run.state.get('target','draft')
                     # Draft only when missing/stale; completed calls are retained.
-                    if target=='refine':
+                    if target=='run':
+                        run.run()
+                    elif target=='refine':
                         run.refine()
                     elif target=='collaborate':
                         run.collaborate()
@@ -78,14 +116,21 @@ def main(argv=None):
                     else:
                         run.draft()
                 elif args.command=='export':
-                    run.export(args.output)
+                    exported=run.export(args.output)
                 else:
                     getattr(run,args.command)()
                 result={'run_id':run.id,'status':run.state['status'],'output':str(run.path),
                         'model_calls':len(run.state['calls']),
                         'cost_usd': 'unknown' if not run.state['calls'] or any(c['cost_usd'] is None for c in run.state['calls'])
                          else sum(c['cost_usd'] for c in run.state['calls'])}
+                pdf=run.path/'artifacts/paper.pdf'
+                result['pdf']=str(pdf) if pdf.exists() else None
+                if args.command=='export':
+                    result['export']=str(exported)
+                    result['pdf']=str(exported/'paper.pdf')
         print(json.dumps(result,indent=2,ensure_ascii=False)); return 0
+    except EOFError:
+        print('Setup cancelled: terminal input ended; rerun init --interactive.',file=sys.stderr); return 1
     except KeyboardInterrupt:
         print('Cancelled; completed stages retained. Resume the run to continue.',file=sys.stderr); return 130
     except (AgentError,FileNotFoundError,KeyError,ValueError,TypeError) as e:

@@ -59,14 +59,18 @@ class Run:
         old=self.state['stages'].get(name,{})
         valid=all((self.path/p).is_file() and digest((self.path/p).read_bytes())==h
                   for p,h in old.get('outputs',{}).items())
+        progress=getattr(self,'progress',lambda *args: None)
         if old.get('status')=='done' and old.get('key')==key and old.get('outputs') and valid:
+            progress(name,'cached')
             return
+        progress(name,'running')
         self.state['stages'][name]={'status':'running','key':key,'started_at':time.time()}
         self.state['status']='running'; self.save()
         start=time.monotonic()
         try:
             fn()
             files=outputs() if callable(outputs) else outputs
+            progress(name,'done')
             self.state['stages'][name].update(status='done',duration_seconds=time.monotonic()-start,
                 outputs={str(p):digest((self.path/p).read_bytes()) for p in files})
         except BaseException as e:
@@ -358,6 +362,16 @@ class Run:
             raise
         finally:
             self.state['target']='refine'; self.save()
+
+    def run(self):
+        """User-facing end-to-end entry; resume retains this target after any failure."""
+        try:
+            if self.c.get('collaboration',{}).get('reviewer'):
+                self.refine()
+            else:
+                self.draft(); self.build()
+        finally:
+            self.state['target']='run'; self.save()
 
     def collaborate(self):
         try:
