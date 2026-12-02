@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "skill": "paper-checker",
+  "role": "checker",
+  "remit": "Independent artifact-specific evidence, manuscript and figure audit with equal peer authority",
+  "required_inputs": [
+    "draft",
+    "evidence",
+    "figure_plan",
+    "paper_contract",
+    "checks",
+    "artifact_hash"
+  ],
+  "checks": [
+    {
+      "id": "identity",
+      "question": "Are source and artifact identities current and verified by the scheduler?",
+      "mechanism": "snapshot/hash checks; no external source authenticity proof"
+    },
+    {
+      "id": "binding-provenance",
+      "question": "Do bound values and intervals resolve to explicit source fields and planned panels?",
+      "mechanism": "paper_contract"
+    },
+    {
+      "id": "units",
+      "question": "Are units, denominators and contrast orientations explicit and consistent?",
+      "mechanism": "local lexical checker plus independent review"
+    },
+    {
+      "id": "scope",
+      "question": "Are datasets, regimes, resources and split conditions comparable?",
+      "mechanism": "figure-plan validation plus independent review"
+    },
+    {
+      "id": "claim-design",
+      "question": "Does each central claim map to an experiment, strongest relevant baseline, fairness, metric, failure criterion and evidence?",
+      "mechanism": "independent review; missing facts become questions"
+    },
+    {
+      "id": "causal",
+      "question": "Do causal verbs, ablations and mechanism claims match actual designs and claimed outcomes?",
+      "mechanism": "independent review; no automatic entailment proof"
+    },
+    {
+      "id": "selection",
+      "question": "Are checkpoint, case selection, held-out separation and reused evidence disclosed?",
+      "mechanism": "independent review"
+    },
+    {
+      "id": "citations",
+      "question": "Are literature claims supported by supplied sources beyond mere key resolution?",
+      "mechanism": "key checks plus review of supplied sources; no automatic external verification"
+    },
+    {
+      "id": "argument",
+      "question": "Are headline claims consistent and limitations substantive?",
+      "mechanism": "independent review"
+    },
+    {
+      "id": "visual",
+      "question": "Are actual supplied pixels readable, unclipped and honestly labeled?",
+      "mechanism": "actual image inspection only; otherwise manual pending"
+    }
+  ],
+  "triage": {
+    "accept": "No unresolved findings; limited to actual inspection scope",
+    "revise": "Supported editable warnings/errors, no manual issues",
+    "researcher": "At least one manual scientific, protected-section or missing-review issue"
+  },
+  "consensus": "All figures/writer/checker peers must accept the same immutable artifact; no majority or supervisor override",
+  "limitations": [
+    "Bound claims are a subset of manuscript semantics.",
+    "Unit checks are conservative lexical checks.",
+    "Planned panel links do not prove rendered pixels.",
+    "Model review is not conference acceptance or scientific certification."
+  ],
+  "provenance": {
+    "basis": [
+      "NeurIPS checklist",
+      "BIPM SI principles",
+      "User TRUSTMEM_FLOW critique",
+      "Project live comparison unit omissions"
+    ],
+    "original_trustmem_paper_verified": false,
+    "source_measurements_imported": false
+  }
+}
