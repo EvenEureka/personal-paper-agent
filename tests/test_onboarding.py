@@ -18,6 +18,8 @@ def test_demo_end_to_end_and_readonly_status(tmp_path):
     assert status(root)['model_calls']==5
     assert main(['export','--project',str(root),'--output',str(tmp_path/'delivery')])==0
     assert (tmp_path/'delivery/paper.pdf').exists()
+    assert read_json(tmp_path/'delivery/trace.json')['records']
+    assert read_json(tmp_path/'delivery/researcher-questions.json')['items']
     (root/'thermal.csv').write_text('strategy,kelvin\npassive,300.25\nactive,298.50\n')
     assert status(root)['inputs_changed']
     old=result['run_id']

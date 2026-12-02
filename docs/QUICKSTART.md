@@ -143,3 +143,41 @@ mappings are never overwritten. JSON with duplicate keys and CSV with duplicate
 headers or mismatched row widths are rejected. Scanning supports one explicitly
 selected JSON/CSV file, up to 10 MB, 1,000 candidates and 50 nested levels; it does
 not recursively ingest an arbitrary repository, execute scripts or read secrets.
+
+## Trace evidence, inspect changes, answer questions
+
+```sh
+paperagent trace ./my-study
+paperagent trace ./my-study --evidence baseline_accuracy
+paperagent impact ./my-study
+paperagent questions ./my-study
+paperagent answer ./my-study --id QUESTION_ID --text 'Your factual clarification'
+paperagent run ./my-study
+```
+
+`trace` links saved evidence pointers, original values/units/scope, bound prose
+sentences and generated table/figure paths. `impact` compares current inputs with
+the saved draft and reports changed/missing files and affected linked claims.
+Both are read-only, make no model calls and still work when an input file has
+been deleted. Use `--run-id ID` to inspect an older run without changing `latest`.
+Saved draft/evidence tampering is rejected. Figure-plan links are only returned
+when their saved hash matches. Page-level claim locations are not implemented.
+
+Impact analysis is conservative at file level: changing one field can mark all
+claims using that file. Configuration changes or changed context require review
+of the entire draft. Budget changes alone do not mark evidence stale. `impact`
+reports freshness in JSON; a stale result is not a command execution error.
+
+`questions` combines draft questions with findings from the matching review.
+`answer` records a human-supplied clarification in `paperagent-researcher-notes.json`
+and includes it as context. Multiple answers to the same saved run can be added
+before rebuilding. Changed experimental evidence requires regenerating the draft
+first. Answers are not independently verified facts and are not automatically
+marked resolved. Re-running creates a new draft against updated inputs, retaining
+old revisions and the answer log. This is intentionally explicit rather than
+silently editing protected scientific claims.
+
+Exports now include `trace.json` and `researcher-questions.json` so reviewers can
+inspect provenance without rebuilding. Trace indexes only sentences containing
+explicit evidence tokens; it does not prove semantic correctness or exhaustively
+extract every claim in a manuscript.

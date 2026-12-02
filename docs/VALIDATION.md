@@ -112,3 +112,23 @@ findings. A real CLI sequence scanned a synthetic CSV, imported two conditions,
 ran five mock calls and produced a three-page PDF. Both imported numeric values
 were found in extracted PDF text, and every page rendered. This verifies import
 and orchestration, not scientific writing quality; no paid calls were made.
+
+## 0.3.0 traceability and independent installation milestone
+
+Regression suite: **83 passed in 35.00 seconds**. Seven traceability tests cover
+read-only evidence/prose/asset queries, modified and missing inputs, budget versus
+scope changes, saved-claim tampering, append-only researcher answers, stale-answer
+rejection and historical queries without changing latest. Exports now contain
+verified trace and researcher-question records.
+
+A 0.3.0 wheel was installed with dependencies into a fresh virtual environment.
+Outside the checkout, with PYTHONPATH unset, its CLI completed init --demo →
+doctor → run → trace → questions → resume → export → verify-export. Five mock
+calls produced a three-page PDF; resume added zero calls. All 55 manifest files
+and all PDF pages passed verification. Restrictive export permissions were
+reported as an advisory preview warning. `pip check` reported no broken
+requirements. A copied export rebuilt with OPENAI_API_KEY, ANTHROPIC_API_KEY and
+GEMINI_API_KEY removed: zero model calls and exactly matching extracted PDF text.
+
+The accompanying docs/report.tex is a technical implementation report, not a
+controlled writing-quality study. No new live or paid model calls were made.

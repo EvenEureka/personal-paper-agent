@@ -4,6 +4,12 @@
 
 当前 MVP 提供显式 JSON/CSV 证据映射、结构化草稿、数据生成的图表与表格、NeurIPS 2026 PDF、claim–evidence 清单、断点恢复、预算与导出。OpenAI、Anthropic/Claude、Google/Gemini 适配器与独立 reviewer 已实现；真实 API 需要用户自己的凭证和明确模型 ID。仓库首个样例默认使用 researcher 模式，第二个合成项目使用 mock；另已完成 gpt-6-luna 的单项目 live 写作/审稿运行，记录见 docs/VALIDATION.md，尚不代表受控质量提升。
 
+## 实现状态与技术报告
+
+当前开发版本 **0.3.0**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
+[技术报告 LaTeX 源码](docs/report.tex)、[验证记录](docs/VALIDATION.md)和
+[贡献指南](CONTRIBUTING.md)。当前是公开开发仓库，许可证选择与正式包发布仍待完成。
+
 ## 从终端跑通第一份 PDF
 
 安装后无需 API key 即可体验完整流程：

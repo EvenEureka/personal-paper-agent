@@ -449,6 +449,9 @@ class Run:
             '              PYTHONPATH=engine python -m paperagent build inputs\n'
             'The exported configuration uses the accepted draft in researcher mode; no model credentials required.\n'
             'No experiment scripts were executed. Supplied reference metadata has not been externally verified.\n')
+        from .traceability import trace, questions
+        write_json(dest/'trace.json',trace(self.root,run_id=self.id))
+        write_json(dest/'researcher-questions.json',questions(self.root,run_id=self.id))
         write_gallery(dest)
         write_json(dest/'manifest.json',{str(p.relative_to(dest)):digest(p.read_bytes()) for p in dest.rglob('*') if p.is_file()})
         delivery = verify_delivery(dest)

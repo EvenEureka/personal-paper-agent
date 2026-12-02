@@ -5,6 +5,7 @@ from pathlib import Path
 from .core import AgentError, write_json, config, inspect_project, read_json, input_snapshot
 from .runner import Run, project_lock
 from .delivery import verify_delivery
+from . import __version__
 
 
 def init(root,template):
@@ -24,6 +25,7 @@ def init(root,template):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog='paperagent',description='Evidence-grounded experiment-to-paper CLI')
+    parser.add_argument('--version',action='version',version='%(prog)s '+__version__)
     sub=parser.add_subparsers(dest='command',required=True)
     p=sub.add_parser('init'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--demo',action='store_true'); p.add_argument('--interactive',action='store_true'); p.add_argument('--template',default='neurips2026',choices=['neurips2026'])
     for name in ('inspect','draft','build','check','review','collaborate','refine','run'):
@@ -43,9 +45,21 @@ def main(argv=None):
     p=sub.add_parser('import-evidence'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--source',required=True)
     p.add_argument('--select',action='append',required=True); p.add_argument('--expected-sha256'); p.add_argument('--metric')
     for name in ('unit','dataset','condition'): p.add_argument('--'+name,required=True)
+    for name in ('trace','impact','questions'):
+        p=sub.add_parser(name); p.add_argument('project',nargs='?',default='.'); p.add_argument('--run-id')
+        if name=='trace': p.add_argument('--evidence')
+    p=sub.add_parser('answer'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--id',required=True); p.add_argument('--text',required=True)
     args=parser.parse_args(argv)
     try:
-        if args.command=='scan':
+        if args.command in ('trace','impact','questions'):
+            from . import traceability
+            if args.command=='trace': result=traceability.trace(args.project,args.evidence,args.run_id)
+            else: result=getattr(traceability,args.command)(args.project,args.run_id)
+        elif args.command=='answer':
+            from .traceability import answer
+            with project_lock(Path(args.project).resolve()):
+                result=answer(args.project,args.id,args.text)
+        elif args.command=='scan':
             from .importing import scan
             result=scan(args.project,args.source)
         elif args.command=='import-evidence':
@@ -145,7 +159,7 @@ def main(argv=None):
         print('Setup cancelled: terminal input ended; rerun init --interactive.',file=sys.stderr); return 1
     except KeyboardInterrupt:
         print('Cancelled; completed stages retained. Resume the run to continue.',file=sys.stderr); return 130
-    except (AgentError,FileNotFoundError,KeyError,ValueError,TypeError) as e:
+    except (AgentError,OSError,KeyError,ValueError,TypeError) as e:
         print(f'paperagent: {e}',file=sys.stderr); return 1
 
 
