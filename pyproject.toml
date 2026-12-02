@@ -4,10 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "personal-paper-agent"
-version = "0.1.0"
+version = "0.5.0"
 description = "Evidence-grounded, resumable experiment-to-paper CLI"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["matplotlib>=3.9,<4", "httpx>=0.27,<1", "pymupdf>=1.24,<2"]
+
+[project.urls]
+Repository = "https://github.com/EvenEureka/personal-paper-agent"
+Issues = "https://github.com/EvenEureka/personal-paper-agent/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "build>=1,<2"]
@@ -16,7 +21,7 @@ dev = ["pytest>=8,<10", "build>=1,<2"]
 paperagent = "paperagent.cli:main"
 
 [tool.setuptools.package-data]
-paperagent = ["templates/*.sty"]
+paperagent = ["templates/*.sty", "knowledge/*.json", "skills/*/*.md", "skills/*/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

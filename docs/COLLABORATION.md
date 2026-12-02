@@ -10,7 +10,7 @@ Repository: https://github.com/EvenEureka/personal-paper-agent . The owner expli
 4. Manually dispatch `Writer and reviewer collaboration`, choosing writer and reviewer provider/model IDs. The default is mock. Live dispatch may incur provider charges. There is no scheduled paid workflow, PR-secret access or automatic external posting.
 5. Download workflow artifacts. Human review decides whether suggested changes enter the manuscript or source code. The workflow has only `contents: read` and cannot merge or push.
 
-The workflow invokes real API clients; it is not remote control of existing Claude/Gemini chats. Credentials/model IDs are required for live use. A writer produces structured text and a reviewer produces advisory findings; both share the immutable evidence schema and a run budget.
+The workflow invokes real API clients; it is not remote control of existing Claude/Gemini chats. Credentials/model IDs are required for live use. A writer produces structured text and a reviewer produces advisory findings; both share the immutable evidence schema and a run budget. The manual workflow now invokes `refine`, with at most two revision rounds and seven calls. Guarded revisions and unresolved researcher questions are included in its artifacts.
 
 ## Cloud development
 

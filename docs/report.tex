@@ -1,0 +1,182 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,longtable,hyperref}
+\title{Personal Paper Agent:\\A Terminal Harness for Traceable Experiment-to-Paper Workflows}
+\author{Personal Paper Agent Project\\\small Engineering report, implementation version 0.3.0}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Personal Paper Agent is a command-line application that combines user-selected
+language models with an external execution harness to turn completed experiments
+into editable paper working drafts. The implementation provides explicit evidence
+mapping, structured generation, bounded review and revision, deterministic figure
+and PDF construction, response caching, provenance queries, and credential-free
+export rebuilding. This report describes the implemented system and its engineering
+validation. It does not establish superiority over direct language-model writing:
+a controlled, independently judged, multi-project study remains future work.
+\end{abstract}
+
+\section{Problem and scope}
+Researchers often have completed experimental measurements but still need to
+assemble methods, narrative, tables, figures, references, and a reproducible
+manuscript. A generated PDF is insufficient if numbers cannot be traced to their
+sources or revisions silently change methodological claims. Our product target is
+a reusable terminal agent that exposes this process and preserves recoverable
+artifacts. The model supplies writing and review proposals; the harness governs
+inputs, tool execution, budgets, validation, acceptance, and recovery.
+
+The current task begins with completed experiments. The software does not run new
+experiments, certify scientific validity, fill in unknown sample sizes, or submit
+papers. A source repository is public, but a software license and a public package
+release are still pending. Adoption and repository popularity are objectives,
+not measured results.
+
+\section{System architecture}
+The implementation is a Python package exposing the \texttt{paperagent} CLI.
+Projects declare JSON or CSV observations, optional contextual documents and
+bibliography, manuscript preferences, model settings, and budgets. Each project
+has an independent run directory and advisory writer lock. Imported documents are
+data and are never executed as instructions or experimental code.
+
+\begin{longtable}{p{0.23\linewidth}p{0.69\linewidth}}
+\toprule Component & Responsibility \\ \midrule
+Onboarding & Interactive setup, a synthetic demo, provider configuration, and local diagnostics. \\
+Evidence core & Explicit field locators, source hashes, units and conditions, numeric bindings, and conflict checks. \\
+Model adapters & OpenAI, Anthropic, Gemini and mock generation; environment-based credentials. \\
+Runner & Stage dependencies, bounded calls, durable responses, revision lineage and export. \\
+Revision guards & Preserve selected methodological text, numbers, evidence and citation occurrences. \\
+Renderer & Deterministic figures/tables, escaped manuscript text, constrained LaTeX compilation and page rendering. \\
+Traceability & Saved observation-to-sentence and asset links, conservative change impact, questions and researcher answers. \\
+Evaluation & Isolated comparison trials, frozen inputs, failure/usage records and unrated reviewer packets. \\
+\bottomrule
+\end{longtable}
+
+The typical sequence is evidence inspection, outline, draft, build, review,
+bounded revision, and working-draft export. Review findings requiring research
+judgment yield \texttt{needs\_researcher}; technical completion is kept separate
+from scientific acceptance. Existing low-level commands remain available while
+\texttt{run} provides an end-to-end entry point.
+
+\subsection{Evidence discovery and binding}
+A read-only scan lists numeric fields from a selected result file. Users explicitly
+select observations and provide units, dataset and condition. Seeds and
+hyperparameters may also be numeric, so discovery is not treated as semantic
+classification. Ambiguous JSON keys, malformed CSV rows, path escapes and
+conflicting mappings are rejected. Import validates before committing configuration.
+
+Reported observations retain source pointers and checksums. Available confidence
+intervals are copied, not recomputed from aggregate measurements. Draft tokens
+bind results and interval endpoints to evidence. Optional strict numeric binding
+rejects literal numeric expressions outside supported identifiers and bindings.
+These checks prevent some transcription errors but cannot establish that a
+comparison is scientifically appropriate.
+
+\subsection{Revision and recovery}
+Accepted originals, revision candidates, differences and reviews are retained.
+Revision checks protect methods and limitations, section order, literal numbers,
+and evidence/citation occurrences. Text with preserved tokens can still make an
+incorrect causal inference; these guards do not prove semantic equivalence.
+
+Successful structured model responses are persisted before downstream validation
+and keyed by the request, settings, prompt and schema. Resume can reuse saved
+responses and completed stages. Failed or unknown calls retain conservative
+budget reservations. A remote call that succeeds before its response is durably
+saved can still be repeated after a crash: exactly-once remote execution is not
+guaranteed. Changed inputs or artifact hashes prevent stale exports.
+
+\subsection{Trace and researcher interaction}
+The trace index links observations to sentences containing explicit evidence
+tokens and to generated tables and figures. It verifies saved artifact hashes and
+can inspect previous runs without changing the latest-run pointer. This is not a
+complete semantic claim ledger; content-derived claim IDs may change after edits.
+
+Impact analysis compares saved and current inputs, including missing files. It is
+conservative at file level. A changed context or manuscript configuration flags
+whole-draft review, while budget-only changes do not invalidate the evidence.
+Researcher answers are appended as attributed input context. They invalidate the
+old draft and are not automatically marked as independently verified resolutions.
+
+\section{Terminal and delivery experience}
+The first-use path is \texttt{init --demo}, \texttt{doctor}, \texttt{run},
+\texttt{status}, and \texttt{export}. The synthetic demo requires no API key.
+For real projects, an interactive wizard collects metadata and a model ID without
+requesting secrets. Credentials are obtained from environment variables. Native
+Claude Code or Codex login reuse is not implemented.
+
+Progress appears on stderr and machine-readable command results on stdout.
+Read-only status includes stages, reported usage, pending findings, input changes,
+and PDF information. Diagnostics verify local tools and credential presence
+without making a network request; they do not prove model entitlement.
+
+Exports contain editable source, PDF, figures, evidence, claims, reviews, revision
+history, provenance and question reports, input snapshots and the engine. The
+accepted draft is pinned in researcher mode for rebuilding without credentials.
+A manifest and independent PDF rendering check help verify technical delivery.
+Page images and an HTML gallery provide an alternative to a PDF previewer, whose
+client-specific accessibility is not guaranteed by successful compilation.
+
+\section{Engineering validation}
+The current regression suite completed \textbf{83 tests in 35.00 seconds}. Coverage
+includes changed or missing inputs, evidence and citation constraints, response
+caching, revision failures, budget stops, independent projects, interrupted trials,
+explicit imports, provenance integrity, researcher answers, and exported rebuilds.
+Mock and intercepted protocol tests are not live writing-quality evaluations.
+
+A 0.3.0 wheel was built and installed with dependencies into a new virtual
+environment. Its installed CLI completed the synthetic demo, review/revision and
+export with five mock calls. Resuming the same run did not add model calls. The
+three-page export passed file-manifest and page-rendering checks; dependency
+consistency checks passed. Detailed commands and logs are summarized in the
+repository implementation and validation reports.
+
+Earlier live OpenAI development validation used \texttt{gpt-6-luna} to generate a
+seven-page working draft and ended with four manual researcher findings. Its
+cumulative eight-call Luna ledger reported 120,046 input and 16,263 output tokens;
+dollar cost was unknown. That development case is not held-out evidence of
+superiority. No new paid model calls were used for this implementation milestone.
+
+\section{Comparative evaluation design}
+The evaluation scaffold supports direct writing, a generic review/revision loop,
+the full harness, and a no-revision ablation. Trials freeze code, inputs, prompts,
+model settings and per-trial budgets, while separating repetition caches from
+resume. They share normalized evidence and rendering infrastructure; consequently
+this comparison does not measure automatic raw-repository import.
+
+An eight-trial mock study exercised all four arms twice and retained failures and
+resource accounting. All eight completed; rerunning added zero calls. Reviewer
+packets contain opaque sample IDs and blank forms. This is evidence that the
+orchestrator runs, not a finding about manuscript quality or blindness.
+
+A confirmatory study should use held-out projects and independent reviewers,
+measure factual error and required-result coverage together, include human
+correction effort, and report cost and delivery failures. Project-level paired
+analysis is preferable to treating claims within one paper as independent trials.
+A strong generic-loop baseline and equal budget ceilings are necessary to avoid
+attributing extra inference expenditure to domain-specific harness design.
+
+\section{Related work and limitations}
+PaperOrchestra directly studies research-material-to-paper generation and is a
+close comparison target\cite{paperorchestra}. Our proposed emphasis on provenance,
+input changes, recoverability and researcher correction cost requires experimental
+validation rather than a claim of being the first automated paper writer.
+FActScore motivates fine-grained factual assessment\cite{factscore}; ALCE motivates
+separating citation existence from citation support\cite{alce}. Their tasks and
+metrics cannot alone establish the validity of scientific interpretations.
+
+Current limitations include incomplete semantic claim coverage, missing external
+citation verification, no independent comparative quality study, conservative
+rather than field-level invalidation, English/Latin PDF validation, no automatic
+visual repair, no native CLI provider backend, and no study-wide spending limit.
+The renderer's restrictions are defense in depth, not a hostile-code sandbox.
+The technical report records a working implementation; a research paper claiming
+quality improvement must wait for the corresponding evidence.
+
+\begin{thebibliography}{9}
+\bibitem{paperorchestra} Y. Song et al. PaperOrchestra: A Multi-Agent Framework for Automated AI Research Paper Writing. 2026. \url{https://arxiv.org/abs/2604.05018}.
+\bibitem{factscore} S. Min et al. FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation. EMNLP, 2023. \url{https://aclanthology.org/2023.emnlp-main.741/}.
+\bibitem{alce} T. Gao et al. Enabling Large Language Models to Generate Text with Citations. EMNLP, 2023. \url{https://aclanthology.org/2023.emnlp-main.398/}.
+\end{thebibliography}
+\end{document}

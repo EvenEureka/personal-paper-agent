@@ -5,7 +5,7 @@ import shutil
 import subprocess
 from importlib.resources import files
 from pathlib import Path
-from .core import AgentError, TOKEN, CITE, escape, number, write_json
+from .core import AgentError, TOKEN, CITE, citation_keys, escape, number, write_json
 
 
 def text_tex(text, byid):
@@ -15,9 +15,10 @@ def text_tex(text, byid):
     for m in pattern.finditer(text):
         chunks.append(escape(text[pos:m.start()]))
         if m.group(1):
-            chunks.append(escape(number(byid[m.group(1)])))
+            eid, _, field=m.group(1).partition(':')
+            chunks.append(escape(number(byid[eid],field or 'value')))
         else:
-            chunks.append(r'\citep{' + m.group(2) + '}')
+            chunks.append(r'\citep{' + ','.join(citation_keys(m.group(0))) + '}')
         pos = m.end()
     chunks.append(escape(text[pos:]))
     return ''.join(chunks)
@@ -54,12 +55,18 @@ def figures(out, evidence, profile):
     return plan
 
 
-def render(out, c, evidence, draft, root):
+def render(out, c, evidence, draft, root, *, panel_plan=None):
     out.mkdir(parents=True,exist_ok=True)
     for old in out.glob('figure-*-table.tex'):
         old.unlink()
     byid={e['id']:e for e in evidence}
-    plan=figures(out,evidence,c['profile'])
+    if panel_plan is None:
+        plan=figures(out,evidence,c['profile'])
+    else:
+        from .figure_peer import render_plan
+        manifest=render_plan(out,evidence,panel_plan)
+        write_json(out/'figure-peer-manifest.json',manifest)
+        plan=manifest['panels']
     style=files('paperagent').joinpath('templates/neurips_2026.sty')
     (out/'neurips_2026.sty').write_bytes(style.read_bytes())
     bib=c['project'].get('bibliography')
@@ -96,8 +103,8 @@ def render(out, c, evidence, draft, root):
         tex += [r'\begin{table}[htbp]\centering',r'\caption{'+escape(p['group']+' ('+p['unit']+').')+'}',
                 r'\input{'+p['name']+'-table.tex}',r'\end{table}',
                 r'\begin{figure}[htbp]\centering',r'\includegraphics[width=\linewidth]{figures/'+p['name']+'.pdf}',
-                r'\caption{'+escape(p['group']+'. Intervals are shown only where supplied.')+'}',r'\end{figure}',r'\FloatBarrier']
-    if bib and any(CITE.search(s['text']) for s in draft['sections']):
+                r'\caption{'+escape(p.get('caption',p['group']+'. Intervals are shown only where supplied.'))+'}',r'\end{figure}',r'\FloatBarrier']
+    if bib and (CITE.search(draft['abstract']) or any(CITE.search(s['text']) for s in draft['sections'])):
         tex += [r'\clearpage',r'\bibliographystyle{plainnat}',r'\bibliography{references}']
     tex += [r'\clearpage\appendix\section{Researcher review}',
             'This working draft is not submission ready. Evidence links do not prove scientific correctness. '

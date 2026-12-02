@@ -52,10 +52,13 @@ def config(root):
         value=c['budget'].get(key, 1)
         if not isinstance(value,int) or isinstance(value,bool) or value < 1:
             raise AgentError(f'budget.{key} must be a positive integer')
-    for key,low,high in [('max_retries',0,3),('compile_attempts',1,3)]:
+    for key,low,high in [('max_retries',0,3),('compile_attempts',1,3),('max_revisions',0,5)]:
         value=c['budget'].get(key,low)
         if not isinstance(value,int) or not low <= value <= high:
             raise AgentError(f'budget.{key} must be between {low} and {high}')
+    phrases=c['project'].get('forbidden_claim_phrases',[])
+    if not isinstance(phrases,list) or any(not isinstance(p,str) or not p.strip() for p in phrases):
+        raise AgentError('project.forbidden_claim_phrases must be nonempty strings')
     for metric in c['project'].get('metrics',[]):
         if not isinstance(metric.get('decimals',3),int) or not 0 <= metric.get('decimals',3) <= 8:
             raise AgentError('Metric decimals must be an integer between zero and eight')
@@ -144,18 +147,30 @@ def inspect_project(root, c):
     return {'snapshot': snap, 'evidence': evidence, 'issues': issues}
 
 
-TOKEN = re.compile(r'\{\{([A-Za-z][\w-]*)\}\}')
-CITE = re.compile(r'\[@([\w:.-]+)\]')
+TOKEN = re.compile(r'\{\{([A-Za-z][\w-]*(?::(?:lo|hi))?)\}\}')
+CITE = re.compile(r'\[@([\w:.-]+(?:\s*;\s*@[\w:.-]+)*)\]')
+
+def citation_keys(text):
+    return [key for group in CITE.findall(text) for key in re.split(r'\s*;\s*@', group)]
 
 
 def escape(text):
-    mapping = {'\\': r'\textbackslash{}', '&': r'\&', '%': r'\%', '$': r'\$', '#': r'\#',
+    mapping = {'−': r'\ensuremath{-}', '\\': r'\textbackslash{}', '&': r'\&', '%': r'\%', '$': r'\$', '#': r'\#',
                '_': r'\_', '{': r'\{', '}': r'\}', '~': r'\textasciitilde{}', '^': r'\textasciicircum{}'}
     return ''.join(mapping.get(ch, ch) for ch in str(text))
 
 
-def number(e):
-    return f'{e["value"]:.{int(e.get("decimals", 3))}f}'
+def binding_value(e, field='value'):
+    if field=='value':
+        return e['value']
+    interval=e['confidence_interval']
+    if interval=='unknown':
+        raise AgentError(f'No confidence interval for {e["id"]}')
+    return interval[0 if field=='lo' else 1]
+
+
+def number(e, field='value'):
+    return f'{binding_value(e,field):.{int(e.get("decimals", 3))}f}'
 
 
 def bibliography_keys(root, c):
@@ -165,36 +180,49 @@ def bibliography_keys(root, c):
     return set(re.findall(r'@\w+\s*\{\s*([^,\s]+)', local(root, name).read_text()))
 
 
-def validate_draft(draft, evidence, bibkeys):
+def validate_draft(draft, evidence, bibkeys, forbidden_phrases=(), strict_numbers=False):
     byid = {e['id']: e for e in evidence}
-    if not isinstance(draft.get('abstract'), str) or not draft.get('sections'):
+    if not isinstance(draft,dict) or not isinstance(draft.get('abstract'), str) or not isinstance(draft.get('sections'),list) or not draft['sections']:
         raise AgentError('Draft must contain abstract and nonempty sections')
     claims, issues = [], []
     texts = [('abstract', draft['abstract'])]
     for i, section in enumerate(draft['sections']):
-        if not isinstance(section.get('heading'), str) or not isinstance(section.get('text'), str):
+        if not isinstance(section,dict) or not isinstance(section.get('heading'), str) or not isinstance(section.get('text'), str):
             raise AgentError('Each section needs heading and text strings')
         texts.append((f'sections/{i}', section['text']))
     for location, text in texts:
-        ids = TOKEN.findall(text)
+        refs = TOKEN.findall(text)
+        ids = [ref.split(':')[0] for ref in refs]
         unknown = set(ids) - byid.keys()
         if unknown:
             raise AgentError(f'Unknown evidence IDs: {sorted(unknown)}')
-        missing = set(CITE.findall(text)) - bibkeys
+        for ref in refs:
+            eid, _, field=ref.partition(':')
+            binding_value(byid[eid],field or 'value')
+        for phrase in forbidden_phrases:
+            if phrase.casefold() in text.casefold():
+                raise AgentError(f'Draft violates project claim constraint in {location}: {phrase}')
+        for token in re.findall(r'\[@[^\]]*\]', text):
+            if not CITE.fullmatch(token):
+                raise AgentError(f'Malformed citation token in {location}')
+        missing = set(citation_keys(text)) - bibkeys
         if missing:
             raise AgentError(f'Unresolved citations: {sorted(missing)}')
         # Every numeric expression outside bindings needs review; no semantic proof is claimed.
         bare = TOKEN.sub('', CITE.sub('', text))
+        if strict_numbers and re.search(r'\d',re.sub(r'\b[A-Za-z][A-Za-z0-9_.-]*\b','',bare)):
+            raise AgentError(f'Unbound numerical expression in {location}; use evidence tokens including :lo/:hi')
         if re.search(r'\d', bare):
             issues.append({'severity': 'manual', 'code': 'unbound_number', 'message': location})
         if 'TODO' in text or 'unknown' in text:
             issues.append({'severity': 'manual', 'code': 'missing_information', 'message': location})
         for sentence in re.split(r'(?<=[.!?])\s+', text):
-            used = TOKEN.findall(sentence)
+            refs = TOKEN.findall(sentence)
+            used = [ref.split(':')[0] for ref in refs]
             if used:
                 claims.append({'id': 'claim-' + digest([location, sentence])[:12], 'text': sentence,
                                'evidence_ids': used, 'location': location,
-                               'numbers': {eid: byid[eid]['value'] for eid in used},
+                               'numbers': {ref: binding_value(byid[ref.split(':')[0]],ref.split(':')[1] if ':' in ref else 'value') for ref in refs},
                                'qualifiers': {eid: byid[eid]['caveat'] for eid in used},
                                'status': 'linked_not_semantically_verified'})
     return claims, issues

@@ -4,3 +4,4 @@ recursive-include examples *.py *.json *.csv *.md *.bib
 prune examples/retrieval/.paperagent
 prune examples/thermal/.paperagent
 recursive-include src/paperagent/templates *.sty
+prune examples/refinement/.paperagent

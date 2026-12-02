@@ -486,7 +486,12 @@
         "Verify supplied references and complete the official venue checklist.",
         "This is a deterministic researcher-draft reconstruction, not a live model writing-quality evaluation."
       ]
-    }
+    },
+    "forbidden_claim_phrases": [
+      "human-judged",
+      "human judged"
+    ],
+    "strict_numeric_bindings": true
   },
   "profile": {
     "language": "English",
