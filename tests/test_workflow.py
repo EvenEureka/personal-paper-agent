@@ -257,3 +257,20 @@ def test_rebuild_drops_stale_generated_assets(thermal):
     render.render(out,run.c,report['evidence'],d['content'],thermal)
     assert not (out/'figures/figure-99.png').exists()
     assert not (out/'figure-99-table.tex').exists()
+
+
+def test_unicode_minus_compiles_without_enabling_model_tex(thermal, tmp_path):
+    """Real live drafts use U+2212 in contrasts and negative intervals."""
+    import pymupdf
+    from paperagent.core import escape
+    assert escape('RB−BB & −0.4') == r'RB\ensuremath{-}BB \& \ensuremath{-}0.4'
+    c=read_json(thermal/'paperagent.json')
+    evidence=inspect_project(thermal,c)['evidence']
+    out=tmp_path/'unicode-minus'
+    render.render(out,c,evidence,{'abstract':'RB−BB: −0.4 to +2.5.',
+        'sections':[{'heading':'A−B','text':r'Literal \input{missing}; x−y.'}],
+        'questions':[]},thermal)
+    render.compile_pdf(out)
+    with pymupdf.open(out/'paper.pdf') as doc:
+        assert len(doc)>0
+        assert 'RB' in ''.join(p.get_text() for p in doc)
