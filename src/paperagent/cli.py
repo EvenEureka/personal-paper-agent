@@ -37,7 +37,7 @@ def main(argv=None):
     p=sub.add_parser('eval-run'); p.add_argument('directory'); p.add_argument('--live',action='store_true'); p.add_argument('--retry-failed',action='store_true')
     for name in ('status','doctor'):
         p=sub.add_parser(name); p.add_argument('project',nargs='?',default='.'); p.add_argument('--json',action='store_true')
-    p=sub.add_parser('configure'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--provider',required=True,choices=['mock','openai','anthropic','gemini']); p.add_argument('--model')
+    p=sub.add_parser('configure'); p.add_argument('project',nargs='?',default='.'); p.add_argument('--provider',required=True,choices=['mock','openai','anthropic','gemini','codex-cli','claude-cli']); p.add_argument('--model')
     p=sub.add_parser('add-evidence'); p.add_argument('project',nargs='?',default='.')
     for name in ('id','source','pointer','unit','dataset','metric','condition'):
         p.add_argument('--'+name,required=True)

@@ -95,6 +95,8 @@ class Run:
     def call(self,stage,payload,settings=None, *, system_prompt=None):
         prompt = providers.SYSTEM if system_prompt is None else system_prompt
         settings=settings or self.c['model']; budget=self.c['budget']
+        if settings['provider'] in ('codex-cli','claude-cli') and budget.get('max_usd') is not None:
+            raise AgentError('Native CLI billing cannot enforce max_usd; use an API provider for dollar-budget enforcement')
         request_hash=digest({'stage':stage,'payload':payload,'settings':settings,
                              'system':prompt,'schema':SCHEMAS.get(stage)})
         for previous in reversed(self.state['calls']):

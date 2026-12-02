@@ -6,7 +6,7 @@
 
 ## 实现状态与技术报告
 
-当前开发版本 **0.3.0**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
+当前开发版本 **0.3.1**。见[详细实现报告](docs/IMPLEMENTATION_REPORT.md)、
 [技术报告 LaTeX 源码](docs/report.tex)、[验证记录](docs/VALIDATION.md)和
 [贡献指南](CONTRIBUTING.md)。当前是公开开发仓库，许可证选择与正式包发布仍待完成。
 
@@ -26,7 +26,7 @@ paperagent export --project ./my-demo --output ./my-paper
 `scan` / `import-evidence`（或 `add-evidence`）和
 `configure --provider anthropic --model MODEL_ID` 配置。
 [完整上手指南（English）](docs/QUICKSTART.md)说明安装、Claude/GPT API、恢复和当前边界。
-尚未发布 PyPI 包；现有 Claude Code/Codex 登录不会自动转成 API 凭证。
+尚未发布 PyPI 包。原生 CLI 后端可通过各自程序复用登录，详见 [CLI 接入](docs/NATIVE_CLI.md)；它们不会把登录令牌转成 API key。
 
 ## 安装
 

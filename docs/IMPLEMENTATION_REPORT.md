@@ -1,5 +1,8 @@
 # Personal Paper Agent 0.3.0 — implementation report
 
+Historical 0.3.0 snapshot. Version 0.3.1 adds native CLI adapters; see
+[NATIVE_CLI.md](NATIVE_CLI.md) for implementation and live-validation limits.
+
 Report status: implementation and engineering validation, not a claim of superior
 scientific writing. Prepared 2026-12-01 in the user's America/Indianapolis timezone.
 Version 0.3.0 is built locally and proposed in PR #1; it is not published to PyPI.

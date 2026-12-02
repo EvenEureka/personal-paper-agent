@@ -132,3 +132,19 @@ GEMINI_API_KEY removed: zero model calls and exactly matching extracted PDF text
 
 The accompanying docs/report.tex is a technical implementation report, not a
 controlled writing-quality study. No new live or paid model calls were made.
+
+## 0.3.1 native CLI adapters
+
+Local regression suite: **92 passed in 39.43 seconds**. Nine additional tests
+cover both native command contracts, missing binaries, subprocess timeout,
+sanitized failures, unexpected Codex tool events, response caching, rejection of
+unsupported dollar budgets, and full writing/revision/resume for both transports
+using controlled subprocess responses. Real subprocess stdin and timeout are also
+tested. These tests do not imply live subscription/account access.
+
+Installed flag/version inspection used Codex 0.172.0-alpha.2 and Claude Code
+2.1.334. The cloud Codex CLI reports a ChatGPT login, but two bounded structured
+smoke requests failed with authentication/network diagnostics; neither produced
+an accepted response. Token usage and any remote charge for those attempts are
+unknown. Claude was installed in a scratch directory for CLI inspection; no live
+Claude account call was made. See NATIVE_CLI.md for limits and configuration.

@@ -195,7 +195,7 @@ def execute(destination, *, live=False, retry_failed=False):
                 result.update(elapsed_seconds=time.monotonic() - started, model_calls=len(calls),
                     input_tokens=sum(c.get('input_tokens', 0) or 0 for c in calls),
                     output_tokens=sum(c.get('output_tokens', 0) or 0 for c in calls),
-                    usage_incomplete=any(c.get('status') != 'done' for c in calls),
+                    usage_incomplete=any(c.get('status') != 'done' or not isinstance(c.get('input_tokens'),int) or not isinstance(c.get('output_tokens'),int) for c in calls),
                     cost_usd=sum(c['cost_usd'] for c in calls) if calls and all(c.get('cost_usd') is not None for c in calls) else None)
                 if result['status'] == 'running':
                     result['status'] = 'interrupted'

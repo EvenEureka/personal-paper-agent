@@ -5,12 +5,12 @@ from pathlib import Path
 from .core import AgentError, config, read_json, write_json, inspect_project, input_snapshot, digest, local
 
 PROVIDERS = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY',
-             'gemini': 'GEMINI_API_KEY', 'mock': None, 'researcher': None}
+             'gemini': 'GEMINI_API_KEY', 'mock': None, 'researcher': None, 'codex-cli': None, 'claude-cli': None}
 
 
 def model_settings(provider, model):
     if provider not in PROVIDERS or provider == 'researcher':
-        raise AgentError('Choose mock, openai, anthropic or gemini')
+        raise AgentError('Choose mock, openai, anthropic, gemini, codex-cli or claude-cli')
     if provider != 'mock' and (not model or model.startswith(('sk-', 'AIza'))):
         raise AgentError('Supply an explicit model ID, never an API key')
     return {'provider': provider, 'model': model or 'mock-v1',
@@ -45,7 +45,7 @@ def setup(root, template, *, demo=False, interactive=False):
                            ('methods', 'Completed methods'), ('limitations', 'Known limitations')]:
             print(label + ': ', end='', file=sys.stderr, flush=True)
             answers[key] = input().strip()
-        print('Provider [mock/openai/anthropic/gemini] (mock): ', end='', file=sys.stderr, flush=True)
+        print('Provider [mock/openai/anthropic/gemini/codex-cli/claude-cli] (mock): ', end='', file=sys.stderr, flush=True)
         provider = input().strip() or 'mock'
         model = None
         if provider != 'mock':
@@ -105,6 +105,10 @@ def doctor(root):
                            'fix': 'Use paperagent configure --provider PROVIDER --model MODEL_ID'})
     for provider in sorted({m['provider'] for m in models}):
         env = PROVIDERS.get(provider)
+        if provider in ('codex-cli','claude-cli'):
+            from .cli_providers import EXECUTABLES
+            checks.append({'name':'cli:'+provider,'ok':shutil.which(EXECUTABLES[provider]) is not None,
+                           'fix':'Install '+EXECUTABLES[provider]+' and log in using its own CLI'})
         checks.append({'name': 'provider:' + provider,
                        'ok': provider in PROVIDERS and (env is None or bool(os.environ.get(env))),
                        'fix': 'Set ' + env + ' in your environment; never commit it' if env else 'Check provider configuration'})
@@ -150,7 +154,7 @@ def status(root):
             'model_calls': len(calls), 'cost_usd': sum(c['cost_usd'] for c in calls) if calls and all(c.get('cost_usd') is not None for c in calls) else 'unknown',
             'reported_input_tokens': sum(c.get('input_tokens',0) or 0 for c in calls),
             'reported_output_tokens': sum(c.get('output_tokens',0) or 0 for c in calls),
-            'usage_incomplete': any(c.get('status')!='done' for c in calls),
+            'usage_incomplete': any(c.get('status')!='done' or not isinstance(c.get('input_tokens'),int) or not isinstance(c.get('output_tokens'),int) for c in calls),
             'active_revision': revision, 'questions': questions, 'review_findings': findings,
             'pdf': str(pdf) if pdf.exists() else None, 'pdf_hash_verified': pdf_intact,
             'next': 'paperagent run PROJECT' if stale else 'paperagent resume --project PROJECT',

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — unreleased
+
+- Add codex-cli and claude-cli structured writing transports using existing CLI authentication.
+- Isolated temporary working directories, subprocess timeout/cancellation, response caching and sanitized failures.
+- Native CLI dollar caps rejected; token ceilings are not enforced inside the underlying CLI.
+- Protocol tests do not establish working account access. See docs/NATIVE_CLI.md.
+
 ## 0.3.0 — unreleased
 
 - Terminal setup wizard and self-contained synthetic demo; configure, doctor,

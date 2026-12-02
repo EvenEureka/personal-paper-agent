@@ -63,6 +63,9 @@ def mock(stage, payload):
 def invoke(stage, payload, settings, *, system_prompt=None):
     system_prompt = SYSTEM if system_prompt is None else system_prompt
     provider = settings['provider']
+    if provider in ('codex-cli','claude-cli'):
+        from .cli_providers import invoke as invoke_cli
+        return invoke_cli(stage,payload,settings,system_prompt)
     if provider == 'mock':
         return mock(stage, payload), {'input_tokens': 0, 'output_tokens': 0, 'model': 'mock-v1', 'cost_usd': None}
     envnames = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'gemini': 'GEMINI_API_KEY'}

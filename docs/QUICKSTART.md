@@ -82,9 +82,9 @@ paperagent run ./my-study
 
 Configure `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` through your environment/secret
 manager, not a CLI argument, repository file or chat. Gemini uses `GEMINI_API_KEY`.
-These are direct API adapters; existing Claude Code/Codex logins or chat
-subscriptions are not automatically reused. Native CLI backend integration is
-not implemented yet.
+These selections use direct APIs. To use an existing Claude Code/Codex login,
+select `claude-cli` or `codex-cli` instead; see [Native CLI backends](NATIVE_CLI.md).
+The CLI manages authentication itself; no login token is copied into the project.
 
 `configure` changes writer and reviewer to the same specified model, preserving
 evidence and budgets. It does not raise budgets or test model availability.
