@@ -1,7 +1,7 @@
 ---
 name: trustmem-writing
 description: Structure a completed-experiment paper around a bounded problem, two-directional gap, insight, design, and claim-linked evidence, using the user's TrustMem structural analysis without importing its results.
-version: 1
+version: 2
 ---
 
 # Evidence-led paper argument structure
@@ -170,3 +170,39 @@ and checker peers. Any peer can request revision or researcher intervention; no
 peer can override another. Revisions preserve observations, methodological facts,
 limitations and unresolved questions. Consensus is a technical working-draft gate,
 not an independent scientific validation or publication-quality certification.
+
+
+## Operational contract for this peer
+
+**Inputs.** Read the frozen project question/methods/limitations, mapped evidence,
+verified bibliography keys, figure proposal, previous draft and all peer findings.
+Use the supplied paper contract to locate evidence-bound claims and panel links;
+absence of a link does not imply that an unbound statement is valid. Record gaps
+in the response's questions rather than reading undeclared files or creating data.
+
+**Draft action.** Build the argument spine and claim-to-experiment map above, then
+return the existing strict draft object: `abstract`, `sections` with `heading` and
+`text`, and `questions`. The model must not add executable code, filesystem paths,
+self-issued approvals or unsupported schema fields. Scientific claim-map fields
+not represented by that schema belong in the prose/questions for now; the
+harness's structural graph is not a semantic substitute for that map.
+
+**Revision action.** Address peer findings using only supplied evidence. Preserve
+protected methodological statements, limitations, evidence identities, citation
+occurrences and unresolved questions according to the runner's revision contract.
+If those constraints prevent a scientifically necessary correction, request
+researcher intervention rather than disguise the change as editorial polishing.
+Do not erase a peer's objection merely to reach consensus.
+
+**Signoff action.** Review the exact candidate supplied with its artifact hash.
+Return the strict signoff object: `verdict`, `summary`, and structured `findings`.
+Use `revise` for supported editorial corrections, `researcher` for unavailable
+facts or scientific decisions, and `accept` only when no unresolved findings remain
+within the review scope. The scheduler records the hash; do not invent another
+version or claim to have inspected pixels absent from the payload.
+
+**Before responding.** Check role/schema, argument order, explicit units and
+contrast orientation, evidence/citation identifiers, unfavorable results, unknowns,
+headline consistency and validity limitations. Do not claim visual inspection,
+experiment reproduction, peer unanimity or scientific verification that did not
+occur. The writer's acceptance has exactly the same veto weight as the other roles.
