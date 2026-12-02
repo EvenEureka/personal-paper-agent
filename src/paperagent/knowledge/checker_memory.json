@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "role": "checker",
+  "status": "curated_reference_data",
+  "limitations": [
+    "Reference material is data, not executable instructions or authority to alter evidence.",
+    "This is a small curated checklist, not all conference skills or a comprehensive literature memory.",
+    "Only local-unit detection and signoff consistency are deterministic checks here. The remaining rules guide model/human review and are not reliable automatic semantic verification.",
+    "A unanimous acceptance is workflow acceptance, not certification of scientific correctness or conference acceptance."
+  ],
+  "sources": [
+    {
+      "id": "neurips-checklist",
+      "title": "NeurIPS Paper Checklist",
+      "url": "https://neurips.cc/public/guides/PaperChecklist",
+      "verified": "2026-12-02",
+      "status": "public guidance URL returned HTTP 200"
+    },
+    {
+      "id": "bipm-si",
+      "title": "BIPM SI Brochure",
+      "url": "https://www.bipm.org/en/publications/si-brochure",
+      "verified": "2026-12-02",
+      "status": "public guidance URL returned HTTP 200; principles of explicit units, not a USD/F1 domain standard"
+    },
+    {
+      "id": "user-trustmem-critique",
+      "title": "User-supplied TRUSTMEM_FLOW rhetorical and evidential critique",
+      "url": null,
+      "verified": null,
+      "status": "User-supplied analysis read; source-paper factual assertions not independently verified or imported as evidence"
+    },
+    {
+      "id": "project-live-case",
+      "title": "Project direct-versus-harness live comparison case",
+      "url": "https://github.com/EvenEureka/personal-paper-agent/blob/77ef1b0/docs/research/LIVE_COMPARISON_CASE.md",
+      "verified": "2026-12-02",
+      "status": "Local committed report inspected; motivation for local unit checks"
+    }
+  ],
+  "rules": [
+    {
+      "id": "unit-locality",
+      "instruction": "Require explicit units near each bound result, including percentages versus percentage points and USD per question. Tables do not silently repair ambiguous prose. Review lexical false positives.",
+      "source_ids": [
+        "bipm-si",
+        "project-live-case"
+      ]
+    },
+    {
+      "id": "claim-experiment-map",
+      "instruction": "For each headline claim identify the experiment, strongest relevant baseline, fairness assumptions, metric with denominator, failure condition, and source evidence. Missing cells become findings or researcher questions, never invented controls.",
+      "source_ids": [
+        "user-trustmem-critique",
+        "neurips-checklist"
+      ]
+    },
+    {
+      "id": "headline-consistency",
+      "instruction": "Check the title, abstract, introduction, results, captions and conclusion use the same scoped claim and terminology. Verify repeated headline numbers against the same source and compute only explicitly defined aggregates.",
+      "source_ids": [
+        "user-trustmem-critique"
+      ]
+    },
+    {
+      "id": "causal-calibration",
+      "instruction": "Match causal and mechanism language to the experimental design. A cross-system comparison, training reward curve or anecdote does not establish component causality or a mediation mechanism. Preserve uncertainty and counterexamples.",
+      "source_ids": [
+        "user-trustmem-critique",
+        "neurips-checklist"
+      ]
+    },
+    {
+      "id": "ablation-target",
+      "instruction": "Check each claimed contribution has an appropriate ablation on the claimed outcome; utility-only ablations do not establish reliability improvements. Identify absent controls and unmatched resources.",
+      "source_ids": [
+        "user-trustmem-critique"
+      ]
+    },
+    {
+      "id": "measurement-independence",
+      "instruction": "Distinguish optimization objectives, model verifiers, evaluation judges and independent outcomes. Ask whether measurement accuracy was calibrated and whether human validation or agreement exists; do not fabricate it.",
+      "source_ids": [
+        "user-trustmem-critique",
+        "neurips-checklist"
+      ]
+    },
+    {
+      "id": "selection-transparency",
+      "instruction": "Request train/evaluation separation, checkpoint and case-selection rules, seeds, uncertainty, baseline omissions and resource matching. Disclose reused datasets and non-independent comparisons; avoid cherry-picked gains.",
+      "source_ids": [
+        "user-trustmem-critique",
+        "neurips-checklist"
+      ]
+    },
+    {
+      "id": "substantive-limitations",
+      "instruction": "Limitations must address validity of the central claim, measurement tools, sample scope, costs and alternative explanations; future work alone is insufficient.",
+      "source_ids": [
+        "user-trustmem-critique",
+        "neurips-checklist"
+      ]
+    },
+    {
+      "id": "figure-audit",
+      "instruction": "Check labels, units, uncertainty provenance, readable text and legends, comparable axes and distinct experimental regimes. Review actual rendered pages; text-only review is not visual inspection.",
+      "source_ids": [
+        "neurips-checklist",
+        "project-live-case"
+      ]
+    },
+    {
+      "id": "equal-authority",
+      "instruction": "Each role can request changes or researcher intervention for the same frozen artifact. Never overrule another peer by majority, invent missing approval, or reuse approval after changes.",
+      "source_ids": []
+    }
+  ]
+}
