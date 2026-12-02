@@ -116,6 +116,25 @@ writer 完成 outline/draft，确定性引擎 build/check，reviewer 输出结�
 
 GitHub CI、手动模型协作 workflow、Cloud/Codespaces 环境说明见 [docs/COLLABORATION.md](docs/COLLABORATION.md)。这些文件提供可运行的仓库控制入口，不等于已连接用户现有的 Claude/Gemini 桌面会话。
 
+## 自动审查与有限修改
+
+```sh
+paperagent refine examples/refinement
+RUN_ID=$(cat examples/refinement/.paperagent/latest)
+paperagent resume "$RUN_ID" --project examples/refinement
+paperagent export "$RUN_ID" --project examples/refinement --output deliverables/refinement
+```
+
+`refine` 从没有草稿的项目开始依次执行 outline → draft → build/check → review → revise → build/check → review，直到审查没有 error/warning、达到修改上限或预算耗尽。默认最多两轮修改，配置 `budget.max_revisions`（0–5）调整；已有 researcher 草稿需要另配 `collaboration.writer` 才会自动修改。`collaborate` 保留原来的仅写作与审查行为。
+
+示例 `examples/refinement` 使用 mock 做可重复的闭环演练：测试 reviewer 请求修改开发标签，writer 修改标签，然后编译并再次审查。它证明状态机和产物传播，不证明写作质量。真实 writer/reviewer 仍须配置明确模型 ID 与 API 凭证。两轮修改最多需要七次模型调用（不含重试），相应设置 `budget.max_calls` 和 token 预算。
+
+原稿不覆盖；每轮 `revisions/001/` 保存模型候选、已接受草稿、claim 清单、`changes.diff` 和复核结果。默认保护方法、实验设计、局限性章节；拒绝改变章节顺序、每章证据绑定/引用次数、数字和未解决的问题。其他文字仍可能改变含义，因此修订差异会进入人工复核，不能当作语义正确性证明。
+
+超时、失败和费用预留会保存在运行记录中。恢复不重复已经完成的 revision/review。没有实际修改、超过轮数或违反保护规则时停止；候选响应保留供诊断。未完成闭环时禁止导出为当前结果，最后 PDF 保留供检查。只有 manual 事项时返回 `needs_researcher`，允许导出明确标注的工作稿。
+
+导出包包含最终采用的草稿及完整修改历史，`inputs/paperagent.json` 固定为 researcher 模式，可无凭证重建同一最终版本。
+
 ## 测试与当前边界
 
 ```sh

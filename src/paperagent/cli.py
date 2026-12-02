@@ -25,7 +25,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(prog='paperagent',description='Evidence-grounded experiment-to-paper CLI')
     sub=parser.add_subparsers(dest='command',required=True)
     p=sub.add_parser('init'); p.add_argument('project'); p.add_argument('--template',default='neurips2026',choices=['neurips2026'])
-    for name in ('inspect','draft','build','check','review','collaborate'):
+    for name in ('inspect','draft','build','check','review','collaborate','refine'):
         p=sub.add_parser(name); p.add_argument('project')
     p=sub.add_parser('resume'); p.add_argument('run_id'); p.add_argument('--project',default='.')
     p=sub.add_parser('export'); p.add_argument('run_id'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
@@ -41,9 +41,9 @@ def main(argv=None):
             root=Path(args.project).resolve()
             with project_lock(root):
                 run=Run(root,getattr(args,'run_id',None))
-                if args.command=='draft' and (run.path/'draft.json').exists():
+                if args.command in ('draft','refine') and (run.path/'draft.json').exists():
                     previous=read_json(run.path/'draft.json')['snapshot']
-                    if previous!=input_snapshot(root,run.c):
+                    if previous!=input_snapshot(root,run.c) or (args.command=='draft' and run.state.get('active_revision',0)):
                         prior=run.id
                         run=Run(root,new=True)
                         run.state['previous_run']=prior; run.save()
@@ -51,7 +51,9 @@ def main(argv=None):
                 if args.command=='resume':
                     target=run.state.get('target','draft')
                     # Draft only when missing/stale; completed calls are retained.
-                    if target=='collaborate':
+                    if target=='refine':
+                        run.refine()
+                    elif target=='collaborate':
                         run.collaborate()
                     elif target=='review':
                         run.review()

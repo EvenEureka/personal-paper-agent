@@ -13,6 +13,11 @@ For review return {"findings":[{"severity":"warning","message":"...","evidence_i
 "summary":"..."}. Review only; never silently change measurements or rewrite files.
 For outline return {"sections":["Introduction","Methods","Results","Limitations","Conclusion"],
 "figure_plan":["group names"],"questions":["unresolved questions"]}.
+For revise, return the same draft schema. Apply only editorial fixes from the review.
+Preserve section headings and order; preserve every evidence binding and citation occurrence
+in its original section; preserve all literal numbers and unresolved questions. Copy methods,
+experimental-design and limitations sections verbatim. Never invent research decisions.
+If a finding requires changing these protected facts, retain it as a researcher question.
 For draft return {"abstract":"...", "sections":[{"heading":"...","text":"..."}],
 "questions":["..."]}. An outline is a plan, never evidence. Do not claim experiments were rerun.'''
 
@@ -20,7 +25,14 @@ For draft return {"abstract":"...", "sections":[{"heading":"...","text":"..."}],
 def mock(stage, payload):
     p = payload['project']
     if stage == 'review':
-        return {'findings': [], 'summary': 'MOCK review: no scientific or writing-quality validation performed.'}
+        findings = []
+        if 'MOCK DEVELOPMENT OUTPUT.' in payload['draft']['abstract']:
+            findings.append({'severity':'warning', 'message':'Use a descriptive mock draft label.', 'evidence_ids':[]})
+        return {'findings': findings, 'summary': 'MOCK review: no scientific or writing-quality validation performed.'}
+    if stage == 'revise':
+        candidate = json.loads(json.dumps(payload['draft']))
+        candidate['abstract'] = candidate['abstract'].replace('MOCK DEVELOPMENT OUTPUT.', 'MOCK REVISED DRAFT.')
+        return candidate
     if stage == 'outline':
         return {'sections': ['Introduction', 'Methods', 'Results', 'Limitations', 'Conclusion'],
                 'figure_plan': sorted({e.get('group', 'Results') for e in payload['evidence']}),

@@ -26,6 +26,12 @@ jobs:
           paperagent build examples/retrieval
           RUN_ID=$(cat examples/retrieval/.paperagent/latest)
           paperagent export "$RUN_ID" --project examples/retrieval --output deliverables/retrieval
+      - name: Exercise bounded revision loop
+        run: |
+          paperagent refine examples/refinement
+          RUN_ID=$(cat examples/refinement/.paperagent/latest)
+          paperagent resume "$RUN_ID" --project examples/refinement
+          paperagent export "$RUN_ID" --project examples/refinement --output deliverables/refinement
       - uses: actions/upload-artifact@v4
         if: always()
         with:

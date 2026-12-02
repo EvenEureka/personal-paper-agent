@@ -45,3 +45,11 @@ All eight pages were rendered and inspected as a contact sheet. A floating-figur
 Live writing/review quality and provider model-specific JSON compatibility; a second real independent project; external citation verification; semantic/causal claim checking; full raw-trajectory statistical reproduction; automatic visual repair; official checklist completion; field-level minimal incremental rebuilding; a general editable method-diagram planner; Chinese PDF typography; pixel-cat branding. API prices are user-supplied estimates rather than verified billing. The original first-draft PDF is not treated as scientific ground truth.
 
 The code is a bounded workflow agent, not a general autonomous research agent. No papers were submitted, emails sent, paid experiments run, or paid model workflow dispatched. Public repository publication was subsequently authorized by the owner.
+
+## v0.2 writing-loop validation
+
+The `agent/codex/writing-loop` implementation adds bounded review/revision and immutable history. Local validation: **45 tests passed in 19.21 seconds**. New tests cover accepted edits, protected facts and questions, review schema validation, response caching after rejection, no-progress termination, round limits, shared-budget stop/resume, revision timeout, compile failure after acceptance, history tampering and export consistency. The original 27 tests remain included.
+
+An installed v0.2 wheel completed `refine → resume → export` on a clean synthetic project. The run used five mock calls: outline, draft, review, revise, review; resume added zero calls. The exported configuration pins the final accepted draft for a credential-free rebuild. The original retrieval sample still builds. Initial GitHub main CI had already passed the original 27-test suite; the new PR CI additionally exercises refinement, resume and export.
+
+These tests validate orchestration, guards and recovery. The mock edit changes only a development label; it is not evidence of model writing quality. OpenAI was selected as the intended live writer, but the current environment has no OPENAI_API_KEY or selected model ID, so live validation remains pending. No paid model calls were made.

@@ -52,7 +52,7 @@ def config(root):
         value=c['budget'].get(key, 1)
         if not isinstance(value,int) or isinstance(value,bool) or value < 1:
             raise AgentError(f'budget.{key} must be a positive integer')
-    for key,low,high in [('max_retries',0,3),('compile_attempts',1,3)]:
+    for key,low,high in [('max_retries',0,3),('compile_attempts',1,3),('max_revisions',0,5)]:
         value=c['budget'].get(key,low)
         if not isinstance(value,int) or not low <= value <= high:
             raise AgentError(f'budget.{key} must be between {low} and {high}')
@@ -167,12 +167,12 @@ def bibliography_keys(root, c):
 
 def validate_draft(draft, evidence, bibkeys):
     byid = {e['id']: e for e in evidence}
-    if not isinstance(draft.get('abstract'), str) or not draft.get('sections'):
+    if not isinstance(draft,dict) or not isinstance(draft.get('abstract'), str) or not isinstance(draft.get('sections'),list) or not draft['sections']:
         raise AgentError('Draft must contain abstract and nonempty sections')
     claims, issues = [], []
     texts = [('abstract', draft['abstract'])]
     for i, section in enumerate(draft['sections']):
-        if not isinstance(section.get('heading'), str) or not isinstance(section.get('text'), str):
+        if not isinstance(section,dict) or not isinstance(section.get('heading'), str) or not isinstance(section.get('text'), str):
             raise AgentError('Each section needs heading and text strings')
         texts.append((f'sections/{i}', section['text']))
     for location, text in texts:

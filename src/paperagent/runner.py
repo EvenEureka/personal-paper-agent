@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 from . import __version__
 from . import providers, render
+from .revision import validate_review, validate_revision, revision_diff
 from .core import (AgentError, config, digest, input_snapshot, inspect_project, read_json,
                    write_json, local, validate_draft, bibliography_keys)
 
@@ -124,6 +125,8 @@ class Run:
                 raise
 
     def draft(self):
+        if self.state.get('active_revision',0):
+            raise AgentError('This run has revisions; start a new run to replace its original draft')
         self.state['target']='draft'; self.save()
         report=self.inspect(); evidence=report['evidence']
         p=self.c['project']
@@ -147,24 +150,40 @@ class Run:
             write_json(self.path/'draft.json',{'snapshot':report['snapshot'],'content':d,
                 'origin':'researcher' if researcher else self.c['model']['provider'],'issues':issues})
             write_json(self.path/'claims.json',claims)
+            for dependent in ('render','compile','review'):
+                if dependent in self.state['stages']:
+                    self.state['stages'][dependent]['status']='stale'
         self.stage('draft',[key,read_json(self.path/'outline.json')],drafting,['draft.json','claims.json'])
         self.state['status']='drafted'; self.save()
 
+    def content_path(self, name, revision=None):
+        revision = self.state.get('active_revision', 0) if revision is None else revision
+        return self.path / (f'revisions/{revision:03d}' if revision else '') / name
+
     def require_current(self):
-        if not (self.path/'draft.json').exists():
+        active = self.state.get('active_revision', 0)
+        if not self.content_path('draft.json').exists():
             raise AgentError('No draft. Run paperagent draft first.')
-        draft_stage=self.state['stages'].get('draft',{})
-        if draft_stage.get('status')!='done':
-            raise AgentError('Draft stage is incomplete; resume drafting before build')
-        for name,expected in draft_stage.get('outputs',{}).items():
-            if not (self.path/name).is_file() or digest((self.path/name).read_bytes())!=expected:
-                raise AgentError('Draft/claim artifact changed; edit project configuration then run draft')
-        d=read_json(self.path/'draft.json')
+        parent = None
+        for index in range(active + 1):
+            name = f'revision-{index:03d}' if index else 'draft'
+            stage = self.state['stages'].get(name,{})
+            if stage.get('status') != 'done':
+                raise AgentError('Draft stage is incomplete; resume drafting before build')
+            for filename, expected in stage.get('outputs',{}).items():
+                artifact = self.path/filename
+                if not artifact.is_file() or digest(artifact.read_bytes()) != expected:
+                    raise AgentError('Draft/claim artifact changed; edit project configuration then run draft')
+            current = read_json(self.content_path('draft.json', index))
+            if index and current.get('parent_hash') != digest(parent):
+                raise AgentError('Revision history does not match its parent draft')
+            parent = current
+        d = parent
         snap=input_snapshot(self.root,self.c)
         if d['snapshot']!=snap:
             old=d['snapshot']['sources']; new=snap['sources']
             changed=[k for k in old.keys()|new.keys() if old.get(k)!=new.get(k)]
-            claims=read_json(self.path/'claims.json')
+            claims=read_json(self.content_path('claims.json'))
             evidence=read_json(self.path/'evidence.json')['evidence']
             ids={e['id'] for e in evidence if e['source_path'] in changed}
             impact={'changed_sources':changed,'config_changed':d['snapshot']['config']!=snap['config'],
@@ -193,6 +212,8 @@ class Run:
     def check(self):
         d=self.require_current(); report=self.inspect()
         stage=self.state['stages'].get('render',{})
+        if stage.get('status')!='done':
+            raise AgentError('Rendered sources are stale; rebuild before checking/exporting')
         for name,h in stage.get('outputs',{}).items():
             if not (self.path/name).is_file() or digest((self.path/name).read_bytes())!=h:
                 raise AgentError('Rendered sources changed; rebuild before checking/exporting')
@@ -205,6 +226,7 @@ class Run:
         checks=render.pdf_checks(self.path/'artifacts',self.c['template'].get('total_page_limit'))
         checks['issues']+=report['issues']+d['issues']
         checks['issues']+=[{'severity':'manual','code':'academic_review','message':'Claim links, supplied citations and statistical assumptions require researcher review.'}]
+        checks['active_revision']=self.state.get('active_revision',0)
         checks['origin']=d['origin']; checks['live_model_calls']=sum(c['provider'] not in ('mock','researcher') for c in self.state['calls'])
         checks['model_calls']=len(self.state['calls'])
         costs=[c['cost_usd'] for c in self.state['calls']]
@@ -223,22 +245,95 @@ class Run:
         settings=self.c.get('collaboration',{}).get('reviewer')
         if not settings:
             raise AgentError('Configure collaboration.reviewer with provider and model')
-        payload={'project':{'goal':self.c['project'].get('goal',''), 'limitations':self.c['project'].get('limitations','')},
-                 'evidence':report['evidence'],'draft':d['content'],'claims':read_json(self.path/'claims.json')}
+        p = self.c['project']
+        payload={'project':{k:v for k,v in p.items() if k not in ('metrics','draft')},
+                 'evidence':report['evidence'],'draft':d['content'],
+                 'context':{name:local(self.root,name).read_text() for name in p.get('context',[])},
+                 'bibliography_keys':sorted(bibliography_keys(self.root,self.c)),
+                 'claims':read_json(self.content_path('claims.json'))}
+        index = self.state.get('active_revision',0)
+        name = f'review-{index:03d}' if index else 'review'
+        path = self.content_path('review.json')
         def work():
-            review=self.call('review',payload,settings)
-            if not isinstance(review.get('findings'),list) or not isinstance(review.get('summary'),str):
-                raise AgentError('Review requires findings list and summary string')
-            ids={e['id'] for e in report['evidence']}
-            for finding in review['findings']:
-                if finding.get('severity') not in ('error','warning','manual') or not isinstance(finding.get('message'),str):
-                    raise AgentError('Malformed reviewer finding')
-                if set(finding.get('evidence_ids',[]))-ids:
-                    raise AgentError('Reviewer referenced unknown evidence')
+            review=validate_review(self.call('review',payload,settings),report['evidence'])
             review['provider']=settings['provider']
             review['status']='advisory_not_scientific_validation'
-            write_json(self.path/'review.json',review)
-        self.stage('review',[payload,settings],work,['review.json'])
+            review['draft_hash']=digest(d)
+            write_json(path,review)
+        self.stage(name,[payload,settings],work,[path.relative_to(self.path)])
+        return read_json(path)
+
+    def refine(self):
+        """Run bounded editorial revisions; each accepted version remains immutable."""
+        try:
+            if not (self.path/'draft.json').exists():
+                self.draft()
+            limit = self.c['budget'].get('max_revisions',2)
+            while True:
+                d = self.require_current()
+                self.build()
+                review = self.review()
+                index = self.state.get('active_revision',0)
+                actionable = [f for f in review['findings'] if f['severity'] in ('error','warning')]
+                manual = [f for f in review['findings'] if f['severity']=='manual']
+                result = {'active_revision':index, 'max_revisions':limit,
+                          'findings':review['findings'], 'review_provider':review['provider'],
+                          'scientific_validation':False, 'draft_hash':digest(d),
+                          'review_hash':digest(review),
+                          'reviewer_hash':digest(self.c['collaboration']['reviewer'])}
+                if not actionable:
+                    result['status'] = 'needs_researcher' if manual else 'review_complete'
+                    write_json(self.path/'refinement.json',result)
+                    self.state['status']=result['status']
+                    return result
+                if index >= limit:
+                    result['status']='revision_limit'
+                    write_json(self.path/'refinement.json',result)
+                    raise AgentError('Revision limit reached; unresolved findings are in refinement.json')
+                writer = self.c.get('collaboration',{}).get('writer',self.c['model'])
+                if writer['provider']=='researcher':
+                    raise AgentError('Automatic revision needs collaboration.writer or a model writer; original draft retained')
+                next_index = index+1
+                folder = self.path/f'revisions/{next_index:03d}'
+                report = self.inspect()
+                payload = {'project':{k:v for k,v in self.c['project'].items() if k not in ('metrics','draft')},
+                           'profile':self.c['profile'], 'draft':d['content'], 'review':review,
+                           'evidence':report['evidence'],
+                           'bibliography_keys':sorted(bibliography_keys(self.root,self.c))}
+                # Cache paid responses before validation so rejected candidates remain auditable.
+                def generate():
+                    write_json(folder/'candidate.json',self.call('revise',payload,writer))
+                self.stage(f'revision-response-{next_index:03d}',[payload,writer],generate,
+                           [(folder/'candidate.json').relative_to(self.path)])
+                candidate = read_json(folder/'candidate.json')
+                def accept():
+                    claims,issues=validate_revision(d['content'],candidate,report['evidence'],
+                                                   bibliography_keys(self.root,self.c))
+                    if candidate == d['content']:
+                        raise AgentError('Revision made no progress; researcher intervention required')
+                    issues.append({'severity':'manual','code':'revision_semantics',
+                                   'message':'Review the editorial diff; structural guards do not prove unchanged meaning.'})
+                    write_json(folder/'draft.json',{'snapshot':d['snapshot'],'content':candidate,
+                        'origin':writer['provider'],'issues':issues,'parent_hash':digest(d)})
+                    write_json(folder/'claims.json',claims)
+                    (folder/'changes.diff').write_text(revision_diff(d['content'],candidate))
+                outputs=[(folder/name).relative_to(self.path) for name in ('draft.json','claims.json','changes.diff')]
+                self.stage(f'revision-{next_index:03d}',[d,candidate],accept,outputs)
+                self.state['active_revision']=next_index
+                for name in ('render','compile'):
+                    if name in self.state['stages']:
+                        self.state['stages'][name]['status']='stale'
+                self.save()
+        except BaseException as e:
+            self.state['status']='blocked'
+            write_json(self.path/'refinement.json',{'status':'blocked',
+                'active_revision':self.state.get('active_revision',0),
+                'reason':str(e) if isinstance(e,AgentError) else type(e).__name__,
+                'unresolved_findings':locals().get('review',{}).get('findings',[]),
+                'scientific_validation':False})
+            raise
+        finally:
+            self.state['target']='refine'; self.save()
 
     def collaborate(self):
         try:
@@ -249,6 +344,19 @@ class Run:
 
     def export(self,destination):
         self.check()
+        if (self.path/'refinement.json').exists():
+            outcome=read_json(self.path/'refinement.json')
+            if outcome['status'] not in ('review_complete','needs_researcher'):
+                raise AgentError('Refinement is incomplete; resolve findings and resume before export')
+            index=self.state.get('active_revision',0)
+            review_name=f'review-{index:03d}' if index else 'review'
+            review_path=self.content_path('review.json')
+            if (self.state['stages'].get(review_name,{}).get('status')!='done'
+                    or not review_path.exists()
+                    or outcome.get('draft_hash')!=digest(self.require_current())
+                    or outcome.get('review_hash')!=digest(read_json(review_path))
+                    or outcome.get('reviewer_hash')!=digest(self.c.get('collaboration',{}).get('reviewer'))):
+                raise AgentError('Refinement review is stale or changed; resume refinement before export')
         dest=Path(destination).resolve()
         if dest.exists():
             raise AgentError('Export destination already exists; refusing to overwrite')
@@ -259,15 +367,30 @@ class Run:
         for p in out.rglob('*'):
             if p.is_file() and p.suffix in ('.tex','.bib','.sty','.pdf','.png','.json'):
                 target=dest/p.relative_to(out); target.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(p,target)
-        for name in ('evidence.json','claims.json','outline.json','draft.json','checks.json','run.json'):
+        for name in ('evidence.json','outline.json','checks.json','run.json'):
             shutil.copy2(self.path/name,dest/name)
-        if (self.path/'review.json').exists():
-            shutil.copy2(self.path/'review.json',dest/'review.json')
+        for name in ('draft.json','claims.json','review.json'):
+            source=self.content_path(name)
+            if source.exists():
+                if name=='review.json' and read_json(source).get('draft_hash')!=digest(self.require_current()):
+                    continue
+                shutil.copy2(source,dest/name)
+        if (self.path/'revisions').exists():
+            shutil.copytree(self.path/'revisions',dest/'history/revisions')
+            for name in ('draft.json','claims.json','review.json'):
+                if (self.path/name).exists():
+                    shutil.copy2(self.path/name,dest/'history'/name)
+        if (self.path/'refinement.json').exists():
+            shutil.copy2(self.path/'refinement.json',dest/'refinement.json')
         snapshot=input_snapshot(self.root,self.c)
         for name in snapshot['sources']:
             target=dest/'inputs'/name; target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(local(self.root,name),target)
-        write_json(dest/'inputs/paperagent.json',self.c)
+        export_config=json.loads(json.dumps(self.c))
+        # Make a full source rebuild reproduce the accepted version without paid calls.
+        export_config['project']['draft']=self.require_current()['content']
+        export_config['model']={'provider':'researcher','model':None}
+        write_json(dest/'inputs/paperagent.json',export_config)
         # Include the exact small engine, so rebuilding never depends on an unreleased PyPI package.
         engine=dest/'engine'; engine.mkdir()
         package=Path(__file__).parent
@@ -284,7 +407,7 @@ class Run:
             'Rebuild figures: python -m pip install -r requirements.txt && python rebuild_figures.py\n'
             'Full rebuild: PYTHONPATH=engine python -m paperagent draft inputs\n'
             '              PYTHONPATH=engine python -m paperagent build inputs\n'
-            'Model provider in inputs/paperagent.json remains explicit; researcher mode requires no credentials.\n'
+            'The exported configuration uses the accepted draft in researcher mode; no model credentials required.\n'
             'No experiment scripts were executed. Supplied reference metadata has not been externally verified.\n')
         write_json(dest/'manifest.json',{str(p.relative_to(dest)):digest(p.read_bytes()) for p in dest.rglob('*') if p.is_file()})
         return dest
