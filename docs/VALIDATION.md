@@ -67,3 +67,14 @@ The corrected Luna workflow generated a fresh draft from evidence (the researche
 The Luna validation ledger contains **8 live calls**, including the preceding three-call Luna attempt. It reports **120,046 input tokens and 16,263 output tokens**. The call cap was explicitly raised from seven to eight to finish the last review after the budget stop; earlier stages were retained. The separate mini diagnostic attempt used three calls, 43,723 input tokens and 3,192 output tokens. USD cost is **unknown**, because no verified price table was configured; these figures are token usage, not an invoice.
 
 Local regression suite after the live fixes: **52 passed in 20.33 seconds**. Tests additionally cover strict JSON review contracts, retaining invalid responses without duplicate paid requests, grouped citations, project-specific claim restrictions, confidence-bound tokens, stale literal result rejection, token reservation release and one-shot initial-draft repair. The original deterministic retrieval sample also rebuilt successfully. All seven live PDF pages were rendered and inspected as a contact sheet; no obvious clipping/overlap was observed at that scale, while the table/figure placement remains conservative and sparse.
+
+## Harness delivery verification
+
+The delivery harness now exposes an offline `verify-export` command and includes
+an HTML gallery of rendered pages in new exports. Regression suite: **56 passed
+in 19.36 seconds**. Tests cover missing/corrupt files, manifest tampering, path
+escape rejection and advisory permissions without automatic access widening.
+The existing live Luna bundle also passed: 73 manifest files and 7 rendered pages.
+These are technical delivery checks, not evidence of improved scientific writing.
+The controlled comparison protocol is in `HARNESS.md`; no comparative study has
+yet been executed.

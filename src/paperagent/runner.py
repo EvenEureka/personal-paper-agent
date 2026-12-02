@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 from . import __version__
 from . import providers, render
+from .delivery import write_gallery, verify_delivery
 from .contracts import SCHEMAS
 from .revision import validate_review, validate_revision, revision_diff
 from .core import (AgentError, config, digest, input_snapshot, inspect_project, read_json,
@@ -432,5 +433,9 @@ class Run:
             '              PYTHONPATH=engine python -m paperagent build inputs\n'
             'The exported configuration uses the accepted draft in researcher mode; no model credentials required.\n'
             'No experiment scripts were executed. Supplied reference metadata has not been externally verified.\n')
+        write_gallery(dest)
         write_json(dest/'manifest.json',{str(p.relative_to(dest)):digest(p.read_bytes()) for p in dest.rglob('*') if p.is_file()})
+        delivery = verify_delivery(dest)
+        if not delivery['passed']:
+            raise AgentError('Export delivery validation failed')
         return dest

@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from .core import AgentError, write_json, config, inspect_project, read_json, input_snapshot
 from .runner import Run, project_lock
+from .delivery import verify_delivery
 
 
 def init(root,template):
@@ -29,9 +30,14 @@ def main(argv=None):
         p=sub.add_parser(name); p.add_argument('project')
     p=sub.add_parser('resume'); p.add_argument('run_id'); p.add_argument('--project',default='.')
     p=sub.add_parser('export'); p.add_argument('run_id'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
+    p=sub.add_parser('verify-export'); p.add_argument('directory')
     args=parser.parse_args(argv)
     try:
-        if args.command=='init':
+        if args.command=='verify-export':
+            result=verify_delivery(args.directory)
+            print(json.dumps(result,indent=2,ensure_ascii=False))
+            return 0 if result['passed'] else 1
+        elif args.command=='init':
             result=init(args.project,args.template)
         elif args.command=='inspect':
             result=inspect_project(Path(args.project),config(args.project))

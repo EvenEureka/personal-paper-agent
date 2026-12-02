@@ -2,7 +2,7 @@
 
 把已经完成的实验整理为可追踪、可编辑、可重建的论文工作稿。临时 CLI 名为 `paperagent`，不是对任意仓库零配置写论文的承诺。
 
-当前 MVP 提供显式 JSON/CSV 证据映射、结构化草稿、数据生成的图表与表格、NeurIPS 2026 PDF、claim–evidence 清单、断点恢复、预算与导出。OpenAI、Anthropic/Claude、Google/Gemini 适配器与独立 reviewer 已实现；真实 API 需要用户自己的凭证和明确模型 ID。当前交付的首个样例使用 researcher 模式，第二个合成项目使用 mock，均不代表 live 写作质量验证。
+当前 MVP 提供显式 JSON/CSV 证据映射、结构化草稿、数据生成的图表与表格、NeurIPS 2026 PDF、claim–evidence 清单、断点恢复、预算与导出。OpenAI、Anthropic/Claude、Google/Gemini 适配器与独立 reviewer 已实现；真实 API 需要用户自己的凭证和明确模型 ID。仓库首个样例默认使用 researcher 模式，第二个合成项目使用 mock；另已完成 gpt-6-luna 的单项目 live 写作/审稿运行，记录见 docs/VALIDATION.md，尚不代表受控质量提升。
 
 ## 安装
 
@@ -148,6 +148,16 @@ python -m build
 
 测试覆盖数据变化/删除、证据与引用约束、超时恢复、预算、编译失败、导出重编译、第二项目隔离、注入文本转义和三个 provider 的拦截 HTTP 协议测试。当前实测结果见 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
-尚未完成：live API 端到端、第二个真实独立用户项目、通用语义 claim 验证、文献联网核验、自动视觉修复、任意仓库自动导入、官方 checklist 自动填答、细粒度增量重建和像素猫。PDF 技术生成成功不等于科学正确或可投稿。
+尚未完成：多项目受控 live 对比评测、第二个真实独立用户项目、通用语义 claim 验证、文献联网核验、自动视觉修复、任意仓库自动导入、官方 checklist 自动填答、细粒度增量重建和像素猫。PDF 技术生成成功不等于科学正确或可投稿。
 
 研究数据与样式来源见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。项目许可证尚待作者决定；没有擅自声明开源许可。
+
+## Harness 与交付验收
+
+系统定位为 LLM + `personal-paper-agent-harness`；架构、基线/消融比较和质量评测协议见 [docs/HARNESS.md](docs/HARNESS.md)。现有单项目 live 运行不能证明优于直接 LLM。
+
+```sh
+paperagent verify-export deliverables/retrieval
+```
+
+该命令无模型调用，校验导出清单及每页 PDF 渲染；失败返回非零。导出附带 `preview.html` 和 `pages/*.png`，供 PDF 预览器不可用时查看。权限问题会报告，不自动扩大研究文件的访问范围。

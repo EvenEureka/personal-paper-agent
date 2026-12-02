@@ -124,6 +124,8 @@ def test_real_build_export_rebuild_and_isolation(thermal,tmp_path):
     before=len(run.state['calls']);run.build();assert len(run.state['calls'])==before
     dest=run.export(tmp_path/'deliverable')
     assert (dest/'engine/paperagent/render.py').exists()
+    assert (dest/'preview.html').exists()
+    assert 'pages/001.png' in (dest/'preview.html').read_text()
     manifest=read_json(dest/'manifest.json')
     assert all(not Path(k).is_absolute() for k in manifest)
     assert str(thermal) not in (dest/'run.json').read_text()
