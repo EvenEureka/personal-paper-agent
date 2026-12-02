@@ -78,3 +78,15 @@ The existing live Luna bundle also passed: 73 manifest files and 7 rendered page
 These are technical delivery checks, not evidence of improved scientific writing.
 The controlled comparison protocol is in `HARNESS.md`; no comparative study has
 yet been executed.
+
+## Evaluation harness v0
+
+Regression suite: **63 passed in 28.54 seconds**. Seven new tests cover four-arm
+execution, prompt separation, independent repetition caches, frozen-input change
+rejection, failure retention and explicit retry, live opt-in before dispatch,
+interruption recovery and completed PDF integrity. A CLI mock study ran two
+repetitions of four arms: **8/8 completed, 0 failed**. Total mock calls were direct
+2, generic 8, full 10, no-revision 4. Repeating eval-run added **zero calls**, and
+its summary matched the original exactly. All reviewer forms remain unrated.
+No live model calls, human ratings or comparative quality conclusions were made
+in this step. Technical completion is not a measure of factual correctness.

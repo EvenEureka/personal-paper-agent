@@ -161,3 +161,15 @@ paperagent verify-export deliverables/retrieval
 ```
 
 该命令无模型调用，校验导出清单及每页 PDF 渲染；失败返回非零。导出附带 `preview.html` 和 `pages/*.png`，供 PDF 预览器不可用时查看。权限问题会报告，不自动扩大研究文件的访问范围。
+
+## 对照评测骨架
+
+```sh
+paperagent eval-init evaluations/mock.json --output deliverables/eval-mock
+paperagent eval-run deliverables/eval-mock
+```
+
+执行四组、各两次独立 mock trial，并生成匿名编号的 PDF 与空白评审表。
+再次 `eval-run` 恢复已有试验，不重复完成的调用。结果是技术运行情况，
+不是论文质量排名。基线差异、预算、失败记录、真实模型入口及未实现部分见
+[docs/EVALUATION.md](docs/EVALUATION.md)。

@@ -1,0 +1,8 @@
+{
+  "projects": ["../examples/refinement"],
+  "arms": ["direct", "generic", "full", "no_revision"],
+  "repetitions": 2,
+  "seed": 42,
+  "model": {"provider": "mock", "model": "mock-v1", "max_output_tokens": 6000},
+  "budget": {"max_calls": 10, "max_tokens": 300000, "max_retries": 0, "max_revisions": 2}
+}

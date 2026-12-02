@@ -64,9 +64,9 @@ not only selected successful PDFs. Claim superiority only for measured outcomes.
 Current evidence: one live OpenAI project and synthetic regression fixtures.
 There is no controlled baseline, held-out multi-project study, blinded judgment,
 or demonstrated causal improvement yet. Claude/Gemini adapters are implemented
-but their live comparative performance has not been established. The evaluation
-runner, blinded annotation interface and statistical analysis remain to implement;
-this protocol is the contract for that work, not a completed experiment.
+but their live comparative performance has not been established. An initial isolated trial runner and opaque reviewer packets now exist; see
+EVALUATION.md. Independent annotation ingestion, adjudication and statistical
+analysis remain to implement. The protocol is not a completed quality experiment.
 
 ## Research-based design RFC
 

@@ -60,7 +60,8 @@ def mock(stage, payload):
             'questions': ['MOCK: supply a live provider or a researcher-authored draft.']}
 
 
-def invoke(stage, payload, settings):
+def invoke(stage, payload, settings, *, system_prompt=None):
+    system_prompt = SYSTEM if system_prompt is None else system_prompt
     provider = settings['provider']
     if provider == 'mock':
         return mock(stage, payload), {'input_tokens': 0, 'output_tokens': 0, 'model': 'mock-v1', 'cost_usd': None}
@@ -79,18 +80,18 @@ def invoke(stage, payload, settings):
         if provider == 'openai':
             r = client.post('https://api.openai.com/v1/chat/completions',
                 headers={'Authorization': 'Bearer ' + key},
-                json={'model': model, 'messages': [{'role':'system','content':SYSTEM}, {'role':'user','content':message}],
+                json={'model': model, 'messages': [{'role':'system','content':system_prompt}, {'role':'user','content':message}],
                       'response_format': {'type':'json_schema', 'json_schema':{
                           'name':'paperagent_'+stage, 'strict':True, 'schema':SCHEMAS[stage]}},
                       'max_completion_tokens': cap})
         elif provider == 'anthropic':
             r = client.post('https://api.anthropic.com/v1/messages',
                 headers={'x-api-key': key, 'anthropic-version':'2023-06-01'},
-                json={'model':model, 'system':SYSTEM, 'messages':[{'role':'user','content':message}], 'max_tokens':cap})
+                json={'model':model, 'system':system_prompt, 'messages':[{'role':'user','content':message}], 'max_tokens':cap})
         else:
             r = client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
                 headers={'x-goog-api-key':key},
-                json={'systemInstruction':{'parts':[{'text':SYSTEM}]}, 'contents':[{'parts':[{'text':message}]}],
+                json={'systemInstruction':{'parts':[{'text':system_prompt}]}, 'contents':[{'parts':[{'text':message}]}],
                       'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':cap}})
     if r.status_code >= 400:
         # Never persist response bodies, URLs with secrets, or authorization headers.

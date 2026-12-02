@@ -88,10 +88,11 @@ class Run:
             raise AgentError('Evidence check failed: '+json.dumps(errors))
         return report
 
-    def call(self,stage,payload,settings=None):
+    def call(self,stage,payload,settings=None, *, system_prompt=None):
+        prompt = providers.SYSTEM if system_prompt is None else system_prompt
         settings=settings or self.c['model']; budget=self.c['budget']
         request_hash=digest({'stage':stage,'payload':payload,'settings':settings,
-                             'system':providers.SYSTEM,'schema':SCHEMAS.get(stage)})
+                             'system':prompt,'schema':SCHEMAS.get(stage)})
         for previous in reversed(self.state['calls']):
             if previous.get('status')=='done' and previous.get('request_hash')==request_hash:
                 response=self.path/previous['response_path']
@@ -105,7 +106,7 @@ class Run:
             if size>budget.get('max_input_bytes',100000):
                 raise AgentError('Model input exceeds byte budget')
             # Reserve a conservative upper bound (UTF-8 bytes) rather than underestimating tokens.
-            reserve=size+len(providers.SYSTEM.encode())+len(json.dumps(SCHEMAS.get(stage,{})).encode())+settings.get('max_output_tokens',6000)+512
+            reserve=size+len(prompt.encode())+len(json.dumps(SCHEMAS.get(stage,{})).encode())+settings.get('max_output_tokens',6000)+512
             consumed=sum(x['input_tokens']+x['output_tokens']
                          if x.get('status')=='done' and isinstance(x.get('input_tokens'),int) and isinstance(x.get('output_tokens'),int)
                          else x.get('reserved_tokens',0) for x in self.state['calls'])
@@ -124,7 +125,8 @@ class Run:
                   'status':'started','request_hash':request_hash,'reserved_tokens':reserve,'reserved_usd':estimated,'cost_usd':None}
             self.state['calls'].append(call); self.save()
             try:
-                result,usage=providers.invoke(stage,payload,settings)
+                result,usage=(providers.invoke(stage,payload,settings) if system_prompt is None else
+                              providers.invoke(stage,payload,settings,system_prompt=prompt))
                 response=self.path/f'responses/{len(self.state["calls"]):04d}.json'
                 write_json(response,result)
                 call.update(usage,status='done',response_path=str(response.relative_to(self.path)),

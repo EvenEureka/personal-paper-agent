@@ -31,9 +31,19 @@ def main(argv=None):
     p=sub.add_parser('resume'); p.add_argument('run_id'); p.add_argument('--project',default='.')
     p=sub.add_parser('export'); p.add_argument('run_id'); p.add_argument('--project',default='.'); p.add_argument('--output',required=True)
     p=sub.add_parser('verify-export'); p.add_argument('directory')
+    p=sub.add_parser('eval-init'); p.add_argument('spec'); p.add_argument('--output',required=True)
+    p=sub.add_parser('eval-run'); p.add_argument('directory'); p.add_argument('--live',action='store_true'); p.add_argument('--retry-failed',action='store_true')
     args=parser.parse_args(argv)
     try:
-        if args.command=='verify-export':
+        if args.command=='eval-init':
+            from .evaluation import freeze
+            result=freeze(args.spec,args.output)
+        elif args.command=='eval-run':
+            from .evaluation import execute
+            result=execute(args.directory,live=args.live,retry_failed=args.retry_failed)
+            print(json.dumps(result,indent=2,ensure_ascii=False))
+            return 1 if result['failed'] else 0
+        elif args.command=='verify-export':
             result=verify_delivery(args.directory)
             print(json.dumps(result,indent=2,ensure_ascii=False))
             return 0 if result['passed'] else 1
