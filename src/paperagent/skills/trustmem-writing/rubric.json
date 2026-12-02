@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "skill": "trustmem-writing",
+  "provenance": {
+    "basis": "User-supplied TRUSTMEM_FLOW structural notes",
+    "original_paper_verified": false,
+    "venue_claim": null,
+    "transfer": "Argument structure and evidence-critical practices only; no findings, measurements or copied prose",
+    "source_statuses": ["source-stated", "independently-recomputed", "figure-estimated", "inferred", "unknown"]
+  },
+  "argument_spine": ["problem", "two-directional gap", "insight", "design", "evidence"],
+  "introduction_functions": [
+    "specific setting and research question",
+    "supplied motivating observation or explicit missing-example gap",
+    "ambiguity of unfavorable outcomes and hidden failure in favorable outcomes, only where justified",
+    "insight before method name",
+    "component/comparison-to-gap mapping",
+    "supported results preview with consistent evidence IDs and limitations"
+  ],
+  "claim_map_fields": ["claim", "comparison", "baseline", "fairness", "metric", "unit", "denominator", "failure_criterion", "failure_criterion_status", "evidence_ids", "uncertainty", "dependence", "open_gaps"],
+  "result_functions": ["task", "result", "uncertainty", "interpretation"],
+  "review_questions": [
+    "Can the reader identify one bounded research question and a stable vocabulary?",
+    "Does each related-work category end in a supported, fair contrast?",
+    "Does every method component map to a specific deficiency and test?",
+    "Can each main claim be linked to actual evidence and a stated failure condition?",
+    "Are inferred hypotheses and post-hoc failure conditions distinguished from source facts or preregistration?",
+    "Are missing baselines, ablations, controls and statistical details exposed instead of invented?",
+    "Do mechanisms and mediation claims have relevant tests rather than only cross-system comparisons?",
+    "Do text, captions and conclusion reuse consistent evidence IDs, units and contrast orientations?",
+    "Are unfavorable results and measurement validity considered?",
+    "Do limitations address core-claim validity instead of only future extensions?"
+  ],
+  "manual_review_required": [
+    "Scientific sufficiency and causal interpretation cannot be certified by section headings or keyword presence.",
+    "Any missing experiment, baseline, ablation, statistic or reference remains a gap; the skill does not create research.",
+    "This rubric supports structured review, not an automatic conference-quality score."
+  ]
+}

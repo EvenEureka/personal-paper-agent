@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "role": "writer",
+  "status": "curated_reference_data_not_executable_instructions",
+  "reviewed_on": "2026-12-02",
+  "coverage": "Small starter library of writing principles; not all good papers, not a trained model memory, and not a guarantee of conference quality.",
+  "update_policy": "Repository-reviewed changes only. No automatic learning from generated papers, experiment inputs or fetched pages. Sources are not automatically manuscript citations.",
+  "sources": [
+    {
+      "id": "neurips-checklist",
+      "title": "NeurIPS Paper Checklist Guidelines",
+      "url": "https://neurips.cc/public/guides/PaperChecklist",
+      "accessed_on": "2026-12-02",
+      "verification": "Official page opened and read; claims, limitations, reproducibility and statistical reporting sections inspected.",
+      "content_use": "Short original paraphrases only; no copied figures or full documents. Venue-specific instructions require checking the actual target venue and year."
+    },
+    {
+      "id": "peyton-jones-writing",
+      "title": "Simon Peyton Jones: How to write a great research paper",
+      "url": "https://www.microsoft.com/en-us/research/academic-program/write-great-research-paper/",
+      "slides_url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/07/How-to-write-a-great-research-paper.pdf",
+      "accessed_on": "2026-12-02",
+      "verification": "Author resource page and linked slide PDF opened and read; contribution/evidence, examples, narrative and revision advice inspected.",
+      "content_use": "Original concise paraphrases and project-specific adaptations; no slide images copied."
+    }
+  ],
+  "principles": [
+    {
+      "id": "bounded-claims",
+      "source_ids": ["neurips-checklist"],
+      "guidance": "Match abstract and introduction claims to observed scope, assumptions and limitations. Separate goals from demonstrated results."
+    },
+    {
+      "id": "honest-statistics",
+      "source_ids": ["neurips-checklist"],
+      "guidance": "Explain uncertainty type and calculation when known. Distinguish reported aggregates from independently reproduced results; leave unavailable details unresolved."
+    },
+    {
+      "id": "specific-contribution",
+      "source_ids": ["peyton-jones-writing"],
+      "guidance": "Organize around one understandable insight. State concrete contributions whose supporting evidence readers can locate, rather than praising the system."
+    },
+    {
+      "id": "reader-first",
+      "source_ids": ["peyton-jones-writing"],
+      "guidance": "Introduce a concrete problem and example before technical detail. Use direct language and revise confusing passages based on criticism."
+    }
+  ],
+  "project_rules": [
+    "Every measurement uses a supplied evidence token plus an explicit unit; distinguish percent from percentage points and generator-only cost from total cost.",
+    "Keep primary and follow-up regimes separate; a coherent story must not manufacture a pooled experiment.",
+    "Use only supplied bibliography keys; external writing references are not evidence for the paper's scientific claims.",
+    "Preserve methods, limitations and unresolved questions; request researcher decisions instead of filling factual gaps.",
+    "Do not label an output publication-ready or top-conference quality based on a role prompt, consensus vote or successful PDF compilation."
+  ],
+  "working_outline": [
+    "Abstract: research question, method/comparison, bounded observations, key limitation.",
+    "Introduction: concrete problem, contribution and scope.",
+    "Methods: conditions, evidence sources, measurement definitions and available reproducibility details.",
+    "Results: evidence-bound findings organized by compatible experimental regime.",
+    "Discussion and limitations: interpretation boundaries, alternative explanations and unresolved issues.",
+    "Conclusion: supported takeaway without expanding the claims."
+  ]
+}
